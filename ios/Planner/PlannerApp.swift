@@ -1,5 +1,7 @@
 import SwiftUI
 import WebKit
+import Speech
+import AVFoundation
 
 // TradeScan3D Planner: the planner page, in its own app.
 // Tasks live in Firebase (the TradeScan3D project), so the phone and the desktop page share one list.
@@ -35,12 +37,17 @@ struct PlannerScreen: View {
 final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
     @Published var failed = false
     let webView: WKWebView
+    private let dictation: Dictation
 
     override init() {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()  // keeps you signed in between launches
+        let d = Dictation()
+        config.userContentController.add(d, name: "dictate")  // the planner's blue mic button talks to this
+        dictation = d
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
+        dictation.webView = webView
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = false
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
@@ -79,4 +86,88 @@ struct WebView: UIViewRepresentable {
     let model: WebModel
     func makeUIView(context: Context) -> WKWebView { model.webView }
     func updateUIView(_ uiView: WKWebView, context: Context) {}
+}
+
+// Hold-to-talk dictation for the planner's blue microphone button.
+// The page sends "start" when the button is pressed and "stop" when it is let go;
+// the words come back to the page as they are recognised.
+final class Dictation: NSObject, WKScriptMessageHandler {
+    weak var webView: WKWebView?
+    private let recognizer = SFSpeechRecognizer()
+    private let engine = AVAudioEngine()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var task: SFSpeechRecognitionTask?
+    private var holding = false
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let cmd = message.body as? String else { return }
+        if cmd == "start" { start() } else { stop() }
+    }
+
+    private func js(_ fn: String, _ args: [Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: args),
+              let list = String(data: data, encoding: .utf8) else { return }
+        webView?.evaluateJavaScript("window.\(fn) && window.\(fn).apply(null, \(list))")
+    }
+
+    private func start() {
+        holding = true
+        SFSpeechRecognizer.requestAuthorization { status in
+            DispatchQueue.main.async {
+                guard status == .authorized else {
+                    self.js("__dictErr", ["Speech recognition is off for this app. Turn it on in Settings, TS3D Planner."]); return
+                }
+                AVAudioApplication.requestRecordPermission { ok in
+                    DispatchQueue.main.async {
+                        if ok { self.begin() }
+                        else { self.js("__dictErr", ["The microphone is off for this app. Turn it on in Settings, TS3D Planner."]) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func begin() {
+        guard holding, task == nil else { return }
+        guard let recognizer = recognizer, recognizer.isAvailable else {
+            js("__dictErr", ["Dictation isn't available right now. Check your internet connection."]); return
+        }
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.record, mode: .measurement, options: .duckOthers)
+            try session.setActive(true, options: .notifyOthersOnDeactivation)
+        } catch { js("__dictErr", ["Couldn't start the microphone."]); return }
+        let req = SFSpeechAudioBufferRecognitionRequest()
+        req.shouldReportPartialResults = true
+        request = req
+        let input = engine.inputNode
+        input.removeTap(onBus: 0)
+        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in req.append(buffer) }
+        engine.prepare()
+        do { try engine.start() } catch { cleanup(); js("__dictErr", ["Couldn't start the microphone."]); return }
+        task = recognizer.recognitionTask(with: req) { [weak self] result, error in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                if let result = result { self.js("__dictText", [result.bestTranscription.formattedString, result.isFinal]) }
+                if error != nil || (result?.isFinal ?? false) { self.cleanup() }
+            }
+        }
+        js("__dictOn", [])
+    }
+
+    private func stop() {
+        holding = false
+        if engine.isRunning { engine.stop(); engine.inputNode.removeTap(onBus: 0) }
+        request?.endAudio()  // the last words still arrive, then cleanup runs
+        if task == nil { js("__dictOff", []) }
+    }
+
+    private func cleanup() {
+        if engine.isRunning { engine.stop() }
+        engine.inputNode.removeTap(onBus: 0)
+        request = nil
+        task = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        js("__dictOff", [])
+    }
 }
