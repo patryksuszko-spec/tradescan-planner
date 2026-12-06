@@ -40,6 +40,7 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
     let webView: WKWebView
     private let dictation: Dictation
     private let reminders: DailyReminders
+    private let printer: Printer
 
     override init() {
         let config = WKWebViewConfiguration()
@@ -48,11 +49,15 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
         config.userContentController.add(d, name: "dictate")  // the planner's blue mic button talks to this
         let r = DailyReminders()
         config.userContentController.add(r, name: "reminders")  // the planner hands over each day's plan
+        let pr = Printer()
+        config.userContentController.add(pr, name: "print")  // the planner's Print today button
         dictation = d
         reminders = r
+        printer = pr
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
         dictation.webView = webView
+        printer.webView = webView
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = false
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
@@ -205,6 +210,30 @@ final class DailyReminders: NSObject, WKScriptMessageHandler {
                     center.add(UNNotificationRequest(identifier: "ts3d-plan-" + item.id, content: content, trigger: trigger))
                 }
             }
+        }
+    }
+}
+
+// Print today's list. The page hands over a small printable page; this opens the
+// iPhone/iPad print screen (AirPrint printer, or Save to Files as a PDF from its share button).
+final class Printer: NSObject, WKScriptMessageHandler {
+    weak var webView: WKWebView?
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let text = message.body as? String, let data = text.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let html = obj["html"] as? String else { return }
+        let info = UIPrintInfo(dictionary: nil)
+        info.outputType = .general
+        info.jobName = (obj["title"] as? String) ?? "Today's list"
+        let formatter = UIMarkupTextPrintFormatter(markupText: html)
+        formatter.perPageContentInsets = UIEdgeInsets(top: 36, left: 36, bottom: 36, right: 36)
+        let pc = UIPrintInteractionController.shared
+        pc.printInfo = info
+        pc.printFormatter = formatter
+        if UIDevice.current.userInterfaceIdiom == .pad, let v = webView {
+            pc.present(from: CGRect(x: 60, y: v.bounds.height - 60, width: 1, height: 1), in: v, animated: true, completionHandler: nil)
+        } else {
+            pc.present(animated: true, completionHandler: nil)
         }
     }
 }
