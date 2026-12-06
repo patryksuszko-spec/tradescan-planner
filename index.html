@@ -117,6 +117,10 @@ input.hearing{outline:3px solid #e5352b;outline-offset:2px}
 .bar .off{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 4px,rgba(255,255,255,.15) 4px 8px)}
 .bar .rz{position:absolute;right:0;top:0;bottom:0;width:16px;cursor:ew-resize;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4))}
 .bar.late{outline:3px solid var(--late);outline-offset:2px}
+.bar.prompted{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--c),0 0 18px 7px color-mix(in srgb,var(--c) 60%,transparent);font-size:13px}
+.blab.prompted{font-weight:800}
+#dprompt{background:linear-gradient(180deg,#ffb84d,#ff9100);box-shadow:0 2px 0 #b86200;color:#fff}
+#dprompt.on{background:#fff;color:#c46a00;box-shadow:inset 0 0 0 2px #ff9100}
 .blab{position:absolute;height:32px;display:flex;align-items:center;font-size:13px;font-weight:600;white-space:nowrap;color:var(--ink);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .due{position:absolute;width:0;border-left:2px dashed var(--late)}
 .drop{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--accent) 22%,transparent);border-left:3px solid var(--accent);border-radius:6px;pointer-events:none;display:none;z-index:3}
@@ -207,7 +211,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <label for="ddue">Must be done by</label><input id="ddue" type="date">
  <label class="chk"><input type="checkbox" id="dwk"> Work on weekends</label>
  <p id="dend" class="hint" style="margin-top:10px"></p>
- <div class="drow" style="justify-content:space-between"><button class="btn" value="done" style="background:linear-gradient(180deg,#34c46e,#0f9d58);box-shadow:0 2px 0 #0a6e3d">✓ Mark finished</button><button class="btn ghost" value="del" style="color:#e5352b">Archive</button></div>
+ <div class="drow" style="justify-content:space-between"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" value="prompt" id="dprompt" hidden>⚡ Prompted</button><button class="btn" value="done" style="background:linear-gradient(180deg,#34c46e,#0f9d58);box-shadow:0 2px 0 #0a6e3d">✓ Mark finished</button></span><button class="btn ghost" value="del" style="color:#e5352b">Archive</button></div>
  <div class="drow"><button class="btn ghost" value="unplace" id="dun">Back to list</button><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="save">Save</button></div>
 </form></dialog>
 
@@ -265,8 +269,8 @@ function renderTL(){
   placed.map(({t,se:[s,e]},r)=>{const late=t.due&&iso(addD(day0,e))>t.due,y=r*ROWH+14;let off='';
    if(!t.weekends)for(let i=s;i<=e;i++)if(isWE(i))off+=`<span class="off" style="left:${(i-s)*DAYW}px;width:${DAYW}px"></span>`;
    return (t.due?`<div class="due" style="left:${(dIdx(t.due)+1)*DAYW}px;top:${y-4}px;height:40px"></div>`:'')+
-   `<div class="bar ${late?'late':''}" data-t="${esc(t.id)}" style="--c:${esc(areaOf(t.area).color)};left:${s*DAYW+2}px;top:${y}px;width:${(e-s+1)*DAYW-4}px" title="${esc(t.name)}">${off}<span style="position:relative">${t.days}d${t.planned!=null&&t.days>t.planned?` (+${t.days-t.planned} late)`:''}</span><span class="rz"></span></div>
-    <div class="blab" data-t="${esc(t.id)}" style="left:${(e+1)*DAYW+8}px;top:${y}px">${esc(t.name)}${late?' · late':''}</div>`}).join('');
+   `<div class="bar ${late?'late':''} ${t.prompted?'prompted':''}" data-t="${esc(t.id)}" style="--c:${esc(areaOf(t.area).color)};left:${s*DAYW+2}px;top:${y}px;width:${(e-s+1)*DAYW-4}px" title="${esc(t.name)}">${off}<span style="position:relative">${t.days}d${t.planned!=null&&t.days>t.planned?` (+${t.days-t.planned} late)`:''}</span><span class="rz"></span></div>
+    <div class="blab ${t.prompted?'prompted':''}" data-t="${esc(t.id)}" style="left:${(e+1)*DAYW+8}px;top:${y}px">${t.prompted?'⚡ ':''}${esc(t.name)}${late?' · late':''}</div>`}).join('');
 }
 let tab=null;
 const short=s=>s?parse(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—';
@@ -426,7 +430,7 @@ document.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.pid)return;D.
 function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;clearTimeout(d0.hold);
  document.querySelectorAll('.target').forEach(x=>x.classList.remove('target'));
  if(d0.g)d0.g.remove();d0.el.classList.remove('src');stopScroll();
- if(!d0.on){if(e.type==='pointerup')openDlg(d0.t);return}
+ if(!d0.on){if(e.type==='pointerup')openDlg(d0.t,d0.kind==='bar');return}
  if(d0.rz){const [s]=span(d0.t),e2=s+Math.max(1,Math.round((d0.el.offsetWidth+4)/DAYW))-1;d0.t.days=workDays(d0.t,s,e2);commit();return}
  if(e.type==='pointercancel'||!d0.moved){render();return}
  const d=dayAt(e.clientX,e.clientY),ar=areaAt(e.clientX,e.clientY);
@@ -544,14 +548,15 @@ function stopScroll(){sx=sy=0}
 let cur=null;
 function updEnd(){if(!cur)return;const t={...cur,days:parseInt($('#ddays').value)||1,weekends:$('#dwk').checked,start:$('#dstart').value||cur.start};
  $('#dend').textContent=t.start?'Finishes '+fmt(addD(day0,span(t)[1])):''}
-function openDlg(t){cur=t;$('#dform').classList.toggle('ro',viewOnly);['dname','dstart','ddays','ddue','dwk'].forEach(i=>$('#'+i).disabled=viewOnly);$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();$('#dlg').showModal();grow($('#dname'));if(matchMedia('(pointer:coarse)').matches)document.activeElement?.blur?.()}
+function openDlg(t,fromChart){cur=t;{const p=$('#dprompt');p.hidden=!fromChart||viewOnly||!t.start;p.classList.toggle('on',!!t.prompted);p.textContent=t.prompted?'⚡ Prompted ✓':'⚡ Prompted'}$('#dform').classList.toggle('ro',viewOnly);['dname','dstart','ddays','ddue','dwk'].forEach(i=>$('#'+i).disabled=viewOnly);$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();$('#dlg').showModal();grow($('#dname'));if(matchMedia('(pointer:coarse)').matches)document.activeElement?.blur?.()}
 $('#dform').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.tagName==='INPUT'||e.target.id==='dname')){e.preventDefault();$('#dlg').close('save')}});
 ['#ddays','#dwk','#dstart'].forEach(s=>$(s).addEventListener('input',updEnd));
 $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)return;
  if(viewOnly){if(v==='done'&&!cur.status)crewFinish(cur);return}
  if(v==='save'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);cur.due=$('#ddue').value||null;cur.weekends=$('#dwk').checked;commit()}
+ if(v==='prompt'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.prompted=!cur.prompted;if(!cur.prompted)delete cur.prompted;commit()}
  if(v==='unplace'){cur.start=null;commit()}
- if(v==='done'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);cur.weekends=$('#dwk').checked;cur.status='done';cur.finished=iso(today);commit();tab='done';renderBottom()}
+ if(v==='done'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);cur.weekends=$('#dwk').checked;cur.status='done';delete cur.prompted;cur.finished=iso(today);commit();tab='done';renderBottom()}
  if(v==='del'){cur.status='deleted';cur.deleted=iso(today);commit()}
  cur=null});
 
