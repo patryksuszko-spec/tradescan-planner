@@ -31,6 +31,12 @@ h1{font-size:clamp(26px,3.6vw,38px);line-height:1.05;letter-spacing:-.02em;margi
 .area.target{transform:scale(1.02);box-shadow:0 0 0 4px var(--c),0 10px 24px color-mix(in srgb,var(--c) 40%,transparent)}
 .ahead{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;color:#fff;font-weight:800;font-size:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 85%,#fff),var(--c));box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
 body{padding-bottom:96px}
+#cmp{position:fixed;z-index:998;background:var(--panel);border:2px solid var(--c,#1a73e8);border-radius:18px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,0,0,.28);box-sizing:border-box}#cmp[hidden]{display:none}
+.cmphead{font:600 14px Figtree,sans-serif;color:var(--mute);margin-bottom:8px}.cmphead b{color:var(--c,#1a73e8)}
+#cmpText,dialog textarea{display:block;width:100%;box-sizing:border-box;resize:none;overflow:hidden;font:17px/1.4 Figtree,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);user-select:text}
+dialog textarea{font-size:16px;padding:8px 10px;border-radius:10px}
+.cmprow{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+input.opencmp{cursor:text}
 #mic{position:fixed;z-index:999;width:64px;height:64px;border-radius:50%;border:0;color:#fff;display:grid;place-items:center;background:linear-gradient(180deg,#4b93f0,#1a73e8);box-shadow:0 4px 0 #0f4fa8,0 10px 24px rgba(26,115,232,.45);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
 #mic.on{background:linear-gradient(180deg,#ff6b5e,#e5352b);box-shadow:0 4px 0 #a3241c,0 0 0 10px rgba(229,53,43,.25);animation:micpulse 1s ease-in-out infinite}
 @keyframes micpulse{50%{box-shadow:0 4px 0 #a3241c,0 0 0 18px rgba(229,53,43,.12)}}
@@ -157,7 +163,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 </form></div>
 <dialog id="dlg"><form method="dialog" id="dform">
  <h3 id="dtitle" style="margin:0 0 4px;font-size:18px"></h3>
- <label for="dname">Task</label><input id="dname">
+ <label for="dname">Task</label><textarea id="dname" class="grow" rows="1"></textarea>
  <label for="dstart">Start</label><input id="dstart" type="date">
  <label for="ddays">Days of work</label><input id="ddays" class="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">
  <label for="ddue">Must be done by</label><input id="ddue" type="date">
@@ -206,7 +212,7 @@ function renderList(){
    <div class="ahead"><div class="atop"><span class="chev">▶</span><span>${esc(a.name)}</span></div><div class="abot"><span class="cnt">${todo.length} to plan · ${all.length-todo.length} on chart</span><button class="aarch" type="button" title="Archive this whole project">Archive</button></div></div>
    <div class="abody">${todo.length?'':'<p class="none">Nothing waiting here. Drag a bar back onto this colour to un-plan it.</p>'}${todo.map(t=>`<div class="chip" data-t="${esc(t.id)}"><span class="grip"></span><span class="nm">${esc(t.name)}</span><button class="x" title="Archive task" aria-label="Archive task">×</button>
      <span class="ctl"><span class="days"><input class="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="${Number(t.days)||1}" aria-label="Days of work"><span>days</span></span><button class="wk ${t.weekends?'on':''}" type="button">${t.weekends?'Works weekends':'Weekends off'}</button></span></div>`).join('')}
-    <form class="add"><input placeholder="Add a task…" aria-label="New task in ${esc(a.name)}"><button class="btn">Add</button></form></div></div>`}).join('');
+    <form class="add"><input readonly class="opencmp" placeholder="Add a task…" aria-label="New task in ${esc(a.name)}"><button class="btn">Add</button></form></div></div>`}).join('');
 }
 function renderTL(){
  $('#tlin').style.width=NDAYS*DAYW+'px';
@@ -290,9 +296,8 @@ $('#list').addEventListener('click',e=>{
  if(e.target.classList.contains('x')){t.status='deleted';t.deleted=iso(today);commit()}
 });
 $('#list').addEventListener('change',e=>{if(e.target.matches('.days input')){const t=state.tasks.find(x=>x.id===e.target.closest('.chip').dataset.t);t.days=Math.min(120,Math.max(1,parseInt(e.target.value)||1));commit()}});
-$('#list').addEventListener('submit',e=>{e.preventDefault();const aid=e.target.closest('.area').dataset.a,inp=e.target.querySelector('input'),v=inp.value.trim();if(!v)return;
- state.tasks.push({id:uid(),area:aid,name:v,days:1,weekends:true,start:null,due:null,created:iso(today)});commit();
- document.querySelector(`.area[data-a="${CSS.escape(aid)}"] .add input`)?.focus()});
+$('#list').addEventListener('submit',e=>{e.preventDefault();openCmp(e.target.closest('.area').dataset.a)});
+$('#list').addEventListener('click',e=>{if(e.target.matches&&e.target.matches('input.opencmp'))openCmp(e.target.closest('.area').dataset.a)});
 $('#addArea').onclick=()=>{if($('#newArea'))return;const n=document.createElement('form');n.className='add';n.id='newArea';n.style.marginBottom='10px';n.innerHTML='<input placeholder="New project name" aria-label="New project name"><button class="btn">Add</button><button class="btn ghost" type="button" id="cancelArea">Cancel</button>';
  $('#list').prepend(n);const i=n.querySelector('input');i.focus();n.querySelector('#cancelArea').onclick=()=>n.remove();n.onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();const v=i.value.trim();if(v){state.areas.push({id:uid(),name:v,color:COLORS[state.areas.length%COLORS.length]});commit()}else render()}};
 let landed=false;function goToday(smooth){const tl=$('#tl');const x=Math.max(0,(dIdx(iso(today))-2)*DAYW);if(smooth)tl.scrollTo({left:x,behavior:'smooth'});else tl.scrollLeft=x}
@@ -327,8 +332,8 @@ function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;
 document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 // number boxes: caret goes after the number, and a Done bar sits above the phone keypad
 const doneBar=document.createElement('div');doneBar.id='kbdone';doneBar.hidden=true;doneBar.innerHTML='<button type="button">Done</button>';document.body.appendChild(doneBar);
-function placeBar(){const vv=window.visualViewport;placeMic();if(!vv||doneBar.hidden)return;doneBar.style.top=(vv.offsetTop+vv.height-doneBar.offsetHeight)+'px';doneBar.style.left=vv.offsetLeft+'px';doneBar.style.width=vv.width+'px'}
-const TYPING='input:not([type=date]):not([type=checkbox]):not([type=radio]),textarea';
+function placeBar(){const vv=window.visualViewport;placeMic();placeCmp();if(!vv||doneBar.hidden)return;doneBar.style.top=(vv.offsetTop+vv.height-doneBar.offsetHeight)+'px';doneBar.style.left=vv.offsetLeft+'px';doneBar.style.width=vv.width+'px'}
+const TYPING='input:not([readonly]):not([type=date]):not([type=checkbox]):not([type=radio]),textarea';
 document.addEventListener('focusin',e=>{const el=e.target;if(!el.matches||!el.matches(TYPING))return;
  if(el.matches('input.num')){const end=()=>{try{const n=el.value.length;el.setSelectionRange(n,n)}catch(_){}};end();setTimeout(end,0);setTimeout(end,80)}
  if(matchMedia('(pointer:coarse)').matches){(el.closest('dialog')||document.body).appendChild(doneBar);doneBar.hidden=false;placeBar();setTimeout(placeBar,300)}});
@@ -339,6 +344,23 @@ document.addEventListener('pointerdown',e=>{const a=document.activeElement;if(!a
 doneBar.addEventListener('pointerdown',e=>e.preventDefault());
 doneBar.firstChild.addEventListener('click',()=>{const el=document.activeElement;if(el){el.dispatchEvent(new Event('change',{bubbles:true}));el.blur()}doneBar.hidden=true});
 window.visualViewport?.addEventListener('resize',placeBar);
+// growing text boxes
+function grow(t){if(!t)return;t.style.height='auto';const max=Math.max(120,(window.visualViewport?.height||innerHeight)-190);t.style.height=Math.min(t.scrollHeight+2,max)+'px';t.style.overflowY=t.scrollHeight+2>max?'auto':'hidden'}
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('textarea.grow'))grow(e.target)});
+// full-width writing box for a new task
+const cmp=document.createElement('div');cmp.id='cmp';cmp.hidden=true;
+cmp.innerHTML='<div class="cmphead">New task in <b></b></div><textarea id="cmpText" class="grow" rows="1" enterkeyhint="done" placeholder="Type the task, or hold the blue mic and say it"></textarea><div class="cmprow"><button type="button" class="btn ghost" id="cmpCancel">Cancel</button><button type="button" class="btn" id="cmpAdd">Add</button></div>';
+document.body.appendChild(cmp);let cmpArea=null;
+function placeCmp(){if(cmp.hidden)return;const vv=window.visualViewport;const l=vv?vv.offsetLeft:0,t=vv?vv.offsetTop:0,w=vv?vv.width:innerWidth;
+ cmp.style.left=(l+10)+'px';cmp.style.top=(t+10)+'px';cmp.style.width=(w-20)+'px';grow($('#cmpText'))}
+function openCmp(aid){const a=areaOf(aid);if(!a)return;cmpArea=aid;cmp.style.setProperty('--c',a.color);cmp.querySelector('b').textContent=a.name;
+ cmp.hidden=false;const ta=$('#cmpText');ta.focus();dictBox=ta;placeCmp();setTimeout(placeCmp,350)}
+function closeCmp(){cmp.hidden=true;$('#cmpText').value='';cmpArea=null;if(dictBox===$('#cmpText'))dictBox=null;$('#cmpText').blur()}
+function addFromCmp(){const v=$('#cmpText').value.replace(/\s+/g,' ').trim();if(!v){$('#cmpText').focus();return}const aid=cmpArea;
+ state.tasks.push({id:uid(),area:aid,name:v,days:1,weekends:true,start:null,due:null,created:iso(today)});open[aid]=true;closeCmp();commit()}
+$('#cmpAdd').addEventListener('click',addFromCmp);$('#cmpCancel').addEventListener('click',closeCmp);
+$('#cmpText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addFromCmp()}else if(e.key==='Escape')closeCmp()});
+
 // blue hold-to-talk button: press and hold, say the task, let go, then press Add
 const mic=document.createElement('button');mic.id='mic';mic.type='button';mic.setAttribute('aria-label','Hold to say a new task');
 mic.innerHTML='<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11h-2z"/></svg>';
@@ -350,14 +372,14 @@ function placeMic(){const vv=window.visualViewport;if(!vv)return;const bar=doneB
  toast.style.top=(top-56)+'px';toast.style.left=(vv.offsetLeft+16)+'px';toast.style.width=(vv.width-32)+'px'}
 window.addEventListener('resize',placeMic);setTimeout(placeMic,0);
 let dictBox=null,dictBase='',talking=false,rec=null;
-document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('.area .add input, #dname'))dictBox=e.target});
+document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('#cmpText, #dname'))dictBox=e.target});
 const native=()=>window.webkit?.messageHandlers?.dictate;
 window.__dictOn=()=>{mic.classList.add('on')};
 window.__dictOff=()=>{mic.classList.remove('on');talking=false;dictBox&&dictBox.classList.remove('hearing')};
 window.__dictErr=m=>{window.__dictOff();say(m,6000)};
-window.__dictText=(t)=>{if(!dictBox)return;dictBox.value=(dictBase?dictBase+' ':'')+t};
+window.__dictText=(t)=>{if(!dictBox)return;dictBox.value=(dictBase?dictBase+' ':'')+t;grow(dictBox)};
 function startTalk(){
- if(!dictBox||!dictBox.isConnected){say('Tap the “Add a task…” box in a project first, then hold the blue button.');return}
+ if(!dictBox||!dictBox.isConnected||!dictBox.offsetParent){say('Tap the “Add a task…” box in a project first, then hold the blue button.');return}
  toast.hidden=true;dictBase=dictBox.value.trim();talking=true;dictBox.classList.add('hearing');dictBox.scrollIntoView({block:'nearest'});navigator.vibrate?.(15);
  if(native()){native().postMessage('start');return}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -415,13 +437,13 @@ function stopScroll(){sx=sy=0}
 let cur=null;
 function updEnd(){if(!cur)return;const t={...cur,days:parseInt($('#ddays').value)||1,weekends:$('#dwk').checked,start:$('#dstart').value||cur.start};
  $('#dend').textContent=t.start?'Finishes '+fmt(addD(day0,span(t)[1])):''}
-function openDlg(t){cur=t;$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();$('#dlg').showModal();if(matchMedia('(pointer:coarse)').matches)document.activeElement?.blur?.()}
-$('#dform').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();$('#dlg').close('save')}});
+function openDlg(t){cur=t;$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();$('#dlg').showModal();grow($('#dname'));if(matchMedia('(pointer:coarse)').matches)document.activeElement?.blur?.()}
+$('#dform').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.tagName==='INPUT'||e.target.id==='dname')){e.preventDefault();$('#dlg').close('save')}});
 ['#ddays','#dwk','#dstart'].forEach(s=>$(s).addEventListener('input',updEnd));
 $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)return;
- if(v==='save'){cur.name=$('#dname').value.trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);cur.due=$('#ddue').value||null;cur.weekends=$('#dwk').checked;commit()}
+ if(v==='save'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);cur.due=$('#ddue').value||null;cur.weekends=$('#dwk').checked;commit()}
  if(v==='unplace'){cur.start=null;commit()}
- if(v==='done'){cur.name=$('#dname').value.trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);cur.weekends=$('#dwk').checked;cur.status='done';cur.finished=iso(today);commit();tab='done';renderBottom()}
+ if(v==='done'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);cur.weekends=$('#dwk').checked;cur.status='done';cur.finished=iso(today);commit();tab='done';renderBottom()}
  if(v==='del'){cur.status='deleted';cur.deleted=iso(today);commit()}
  cur=null});
 
