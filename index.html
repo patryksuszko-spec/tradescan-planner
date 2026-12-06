@@ -30,6 +30,13 @@ h1{font-size:clamp(26px,3.6vw,38px);line-height:1.05;letter-spacing:-.02em;margi
 .area{border-radius:12px;margin-bottom:10px;overflow:hidden;border:1px solid var(--line);transition:box-shadow .15s,transform .15s}
 .area.target{transform:scale(1.02);box-shadow:0 0 0 4px var(--c),0 10px 24px color-mix(in srgb,var(--c) 40%,transparent)}
 .ahead{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;color:#fff;font-weight:800;font-size:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 85%,#fff),var(--c));box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+body{padding-bottom:96px}
+#mic{position:fixed;z-index:999;width:64px;height:64px;border-radius:50%;border:0;color:#fff;display:grid;place-items:center;background:linear-gradient(180deg,#4b93f0,#1a73e8);box-shadow:0 4px 0 #0f4fa8,0 10px 24px rgba(26,115,232,.45);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
+#mic.on{background:linear-gradient(180deg,#ff6b5e,#e5352b);box-shadow:0 4px 0 #a3241c,0 0 0 10px rgba(229,53,43,.25);animation:micpulse 1s ease-in-out infinite}
+@keyframes micpulse{50%{box-shadow:0 4px 0 #a3241c,0 0 0 18px rgba(229,53,43,.12)}}
+@media(prefers-reduced-motion:reduce){#mic.on{animation:none}}
+#toast{position:fixed;z-index:1001;background:#14171c;color:#fff;font:600 15px system-ui,sans-serif;padding:12px 14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);text-align:center}#toast[hidden]{display:none}
+input.hearing{outline:3px solid #e5352b;outline-offset:2px}
 #kbdone{position:fixed;left:0;z-index:1000;display:flex;justify-content:flex-end;padding:6px 12px;background:#d1d4da;border-top:1px solid #b5b9c1}#kbdone[hidden]{display:none}#kbdone button{font:700 17px system-ui,sans-serif;color:#0a64d8;background:none;border:0;padding:6px 10px}
 .ahead{touch-action:none;cursor:grab}.area.lift{position:relative;z-index:5;scale:1.02;box-shadow:0 14px 30px rgba(0,0,0,.28);transition:scale .15s,box-shadow .15s}.area.lift .ahead{cursor:grabbing}
 .ahead .chev{transition:transform .2s;font-size:12px}.area.open .chev{transform:rotate(90deg)}
@@ -320,14 +327,50 @@ function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;
 document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 // number boxes: caret goes after the number, and a Done bar sits above the phone keypad
 const doneBar=document.createElement('div');doneBar.id='kbdone';doneBar.hidden=true;doneBar.innerHTML='<button type="button">Done</button>';document.body.appendChild(doneBar);
-function placeBar(){const vv=window.visualViewport;if(!vv||doneBar.hidden)return;doneBar.style.top=(vv.offsetTop+vv.height-doneBar.offsetHeight)+'px';doneBar.style.left=vv.offsetLeft+'px';doneBar.style.width=vv.width+'px'}
-document.addEventListener('focusin',e=>{const el=e.target;if(!el.matches||!el.matches('input.num'))return;
- const end=()=>{try{const n=el.value.length;el.setSelectionRange(n,n)}catch(_){}};end();setTimeout(end,0);setTimeout(end,80);
- if(matchMedia('(pointer:coarse)').matches){doneBar.hidden=false;placeBar();setTimeout(placeBar,300)}});
-document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('input.num'))setTimeout(()=>{if(!document.activeElement?.matches?.('input.num'))doneBar.hidden=true},50)});
+function placeBar(){const vv=window.visualViewport;placeMic();if(!vv||doneBar.hidden)return;doneBar.style.top=(vv.offsetTop+vv.height-doneBar.offsetHeight)+'px';doneBar.style.left=vv.offsetLeft+'px';doneBar.style.width=vv.width+'px'}
+const TYPING='input:not([type=date]):not([type=checkbox]):not([type=radio]),textarea';
+document.addEventListener('focusin',e=>{const el=e.target;if(!el.matches||!el.matches(TYPING))return;
+ if(el.matches('input.num')){const end=()=>{try{const n=el.value.length;el.setSelectionRange(n,n)}catch(_){}};end();setTimeout(end,0);setTimeout(end,80)}
+ if(matchMedia('(pointer:coarse)').matches){(el.closest('dialog')||document.body).appendChild(doneBar);doneBar.hidden=false;placeBar();setTimeout(placeBar,300)}});
+document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches(TYPING))setTimeout(()=>{if(!document.activeElement?.matches?.(TYPING)){doneBar.hidden=true;placeBar()}},50)});
+// tapping anywhere that isn't a typing box or a button puts the keyboard away
+document.addEventListener('pointerdown',e=>{const a=document.activeElement;if(!a||!a.matches||!a.matches(TYPING))return;
+ if(e.target.closest&&e.target.closest('input,textarea,select,button,label,#kbdone,#mic'))return;a.blur()},true);
 doneBar.addEventListener('pointerdown',e=>e.preventDefault());
 doneBar.firstChild.addEventListener('click',()=>{const el=document.activeElement;if(el){el.dispatchEvent(new Event('change',{bubbles:true}));el.blur()}doneBar.hidden=true});
-window.visualViewport?.addEventListener('resize',placeBar);window.visualViewport?.addEventListener('scroll',placeBar);
+window.visualViewport?.addEventListener('resize',placeBar);
+// blue hold-to-talk button: press and hold, say the task, let go, then press Add
+const mic=document.createElement('button');mic.id='mic';mic.type='button';mic.setAttribute('aria-label','Hold to say a new task');
+mic.innerHTML='<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11h-2z"/></svg>';
+document.body.appendChild(mic);
+const toast=document.createElement('div');toast.id='toast';toast.hidden=true;document.body.appendChild(toast);
+let toastT=0;function say(m,ms=3500){toast.textContent=m;toast.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>toast.hidden=true,ms)}
+function placeMic(){const vv=window.visualViewport;if(!vv)return;const bar=doneBar.hidden?0:doneBar.offsetHeight;
+ const top=vv.offsetTop+vv.height-bar-mic.offsetHeight-18;mic.style.top=top+'px';mic.style.left=(vv.offsetLeft+vv.width-mic.offsetWidth-18)+'px';
+ toast.style.top=(top-56)+'px';toast.style.left=(vv.offsetLeft+16)+'px';toast.style.width=(vv.width-32)+'px'}
+window.addEventListener('resize',placeMic);setTimeout(placeMic,0);
+let dictBox=null,dictBase='',talking=false,rec=null;
+document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('.area .add input, #dname'))dictBox=e.target});
+const native=()=>window.webkit?.messageHandlers?.dictate;
+window.__dictOn=()=>{mic.classList.add('on')};
+window.__dictOff=()=>{mic.classList.remove('on');talking=false;dictBox&&dictBox.classList.remove('hearing')};
+window.__dictErr=m=>{window.__dictOff();say(m,6000)};
+window.__dictText=(t)=>{if(!dictBox)return;dictBox.value=(dictBase?dictBase+' ':'')+t};
+function startTalk(){
+ if(!dictBox||!dictBox.isConnected){say('Tap the “Add a task…” box in a project first, then hold the blue button.');return}
+ toast.hidden=true;dictBase=dictBox.value.trim();talking=true;dictBox.classList.add('hearing');dictBox.scrollIntoView({block:'nearest'});navigator.vibrate?.(15);
+ if(native()){native().postMessage('start');return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){window.__dictErr('Hold-to-talk works in the TS3D Planner app on your iPhone or iPad, and in Chrome on the computer.');return}
+ rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;
+ rec.onresult=ev=>{let t='';for(const r of ev.results)t+=r[0].transcript;window.__dictText(t.trim())};
+ rec.onerror=ev=>{if(ev.error==='not-allowed')window.__dictErr('The microphone is blocked for this page.');};
+ rec.onend=()=>window.__dictOff();mic.classList.add('on');try{rec.start()}catch(_){window.__dictOff()}}
+function stopTalk(){if(!talking)return;if(native())native().postMessage('stop');else if(rec){try{rec.stop()}catch(_){}}}
+mic.addEventListener('pointerdown',e=>{e.preventDefault();try{mic.setPointerCapture(e.pointerId)}catch(_){}startTalk()});
+mic.addEventListener('pointerup',stopTalk);mic.addEventListener('pointercancel',stopTalk);
+mic.addEventListener('contextmenu',e=>e.preventDefault());
+window.visualViewport?.addEventListener('scroll',placeBar);
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('input.num')){const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('input.num')){e.preventDefault();e.target.blur()}});
 
@@ -372,7 +415,7 @@ function stopScroll(){sx=sy=0}
 let cur=null;
 function updEnd(){if(!cur)return;const t={...cur,days:parseInt($('#ddays').value)||1,weekends:$('#dwk').checked,start:$('#dstart').value||cur.start};
  $('#dend').textContent=t.start?'Finishes '+fmt(addD(day0,span(t)[1])):''}
-function openDlg(t){cur=t;$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();$('#dlg').showModal()}
+function openDlg(t){cur=t;$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();$('#dlg').showModal();if(matchMedia('(pointer:coarse)').matches)document.activeElement?.blur?.()}
 $('#dform').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();$('#dlg').close('save')}});
 ['#ddays','#dwk','#dstart'].forEach(s=>$(s).addEventListener('input',updEnd));
 $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)return;
