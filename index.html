@@ -110,6 +110,7 @@ input.hearing{outline:3px solid #e5352b;outline-offset:2px}
 .chip .ask{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#e5352b 10%,var(--panel));font-weight:700;font-size:14px}
 .chip .ask span{flex:1;min-width:120px}.chip .ask button{font:700 14px Figtree,sans-serif;border:0;border-radius:999px;padding:8px 12px;cursor:pointer}
 .chip .ask .askno{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.chip .ask .askyes{background:#e5352b;color:#fff;box-shadow:0 2px 0 #a3241c}
+.tk{font-size:12px;color:var(--mute);white-space:nowrap}
 .x{border:0;background:none;color:#8a919c;font-size:18px;cursor:pointer;padding:0 2px;line-height:1;align-self:start}
 .add{display:flex;gap:6px;margin-top:4px}
 .add input{flex:1;font:16px Figtree,sans-serif;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);user-select:text}
@@ -258,7 +259,14 @@ try{open=JSON.parse(localStorage.getItem('tsOpen')||'{}')}catch(e){}
 const uid=()=>Math.random().toString(36).slice(2,9);
 const areaOf=id=>state.areas.find(a=>a.id===id)||{color:'#888',name:''};
 function status(t){$('#status').textContent=t}
-function commit(){if(viewOnly){render();return}state.rev=(state.rev|0)+1;render();save()}
+// time tracking: when a task was entered, when it went on the chart, and when it was finished
+function stamp(){const now=Date.now();for(const t of state.tasks){
+ if(t.start&&!t.placedAt)t.placedAt=t.start<iso(today)?+parse(t.start):now;
+ if(t.status==='done'){if(!t.finishedAt)t.finishedAt=now}else if(t.finishedAt)delete t.finishedAt}}
+const fmtDur=ms=>{if(!(ms>=0))return'—';const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;
+ return (d?d+(d===1?' day ':' days '):'')+(d||h?h+' h ':'')+mi+' min'};
+const fmtAt=ms=>ms?new Date(ms).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+function commit(){if(viewOnly){render();return}stamp();state.rev=(state.rev|0)+1;render();save()}
 function save(){if(!docRef){status('Not saved in this view');return}
  if(saving){again=true;return}saving=true;status('Saving…');
  docRef.set(JSON.parse(JSON.stringify(state))).then(()=>status('Saved'),e=>status('Could not save'+(e&&e.code?' ('+e.code+')':''))).finally(()=>{saving=false;if(again){again=false;save()}});
@@ -310,15 +318,16 @@ function renderBottom(){
    <p class="hint">Restore brings the project back with all its tasks where they were. Delete removes the project and every task in it for good.</p>`;return}
  if(tab==='done'){
   if(!done.length){S.innerHTML='<p class="none" style="padding:10px 4px">No finished tasks yet. Tap a task or bar and press ✓ Mark finished.</p>';return}
-  S.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Area</th><th>Started</th><th>Finished</th><th>Planned</th><th>Actual</th><th>Difference</th><th></th></tr></thead><tbody>${done.map(t=>{
+  S.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Area</th><th>Started</th><th>Finished</th><th>Planned</th><th>Actual</th><th>Difference</th><th>Time it took</th><th></th></tr></thead><tbody>${done.map(t=>{
    let act=null;if(t.start&&t.finished){const s=dIdx(t.start),f=dIdx(t.finished);act=f>=s?workDays(t,s,f):null}
    const plan=t.planned??t.days,diff=act==null?null:act-plan;
    return `<tr data-t="${esc(t.id)}"><td data-l="Task"><b>${esc(t.name)}</b></td><td data-l="Area">${dot(t)}</td><td class="n" data-l="Started">${short(t.start)}</td>
     <td class="n" data-l="Finished"><input type="date" class="fin" value="${esc(t.finished||'')}" aria-label="Finished on"></td>
     <td class="n" data-l="Planned">${plan} ${plan==1?'day':'days'}</td><td class="n" data-l="Actual">${act==null?'—':act+(act==1?' day':' days')}</td>
     <td class="n ${diff>0?'over':diff<0?'under':''}" data-l="Difference">${diff==null?'—':diff===0?'On time':diff>0?diff+' over':(-diff)+' early'}</td>
+    <td class="n" data-l="Time it took" title="${esc((t.createdAt?'Entered '+fmtAt(t.createdAt)+'. ':'')+(t.placedAt?'On the chart '+fmtAt(t.placedAt)+'. ':'')+(t.finishedAt?'Finished '+fmtAt(t.finishedAt)+'.':''))}">${t.placedAt&&t.finishedAt?'<b>'+fmtDur(t.finishedAt-t.placedAt)+'</b><br><span class="tk">'+fmtAt(t.placedAt)+' → '+fmtAt(t.finishedAt)+'</span>':'—'}</td>
     <td data-l="" style="white-space:nowrap"><button class="sm" data-act="undo">Not finished</button> <button class="sm red" data-act="kill">Delete</button></td></tr>`}).join('')}</tbody></table></div>
-   <p class="hint">Actual counts working days from start to finish${''}, skipping weekends unless the task works weekends. Change a finish date if you marked it late.</p>`;
+   <p class="hint">Actual counts working days from start to finish, skipping weekends unless the task works weekends. Time it took runs from when the task went on the chart to when you marked it finished, around the clock, 7 days a week. Change a finish date if you marked it late.</p>`;
  }else{
   if(!del.length){S.innerHTML='<p class="none" style="padding:10px 4px">No archived tasks.</p>';return}
   S.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Area</th><th>Assigned</th><th>Archived</th><th></th></tr></thead><tbody>${del.map(t=>`<tr data-t="${esc(t.id)}"><td data-l="Task"><b>${esc(t.name)}</b></td><td data-l="Area">${dot(t)}</td><td class="n" data-l="Assigned">${short(t.start||t.created)}</td><td class="n" data-l="Archived">${short(t.deleted)}</td><td data-l="" style="white-space:nowrap"><button class="sm" data-act="restore">Restore</button> <button class="sm red" data-act="kill">Delete</button></td></tr>`).join('')}</tbody></table></div>
@@ -469,7 +478,7 @@ const HOST={
  areas:()=>state.areas.filter(a=>!a.archived),
  tasks:()=>state.tasks.filter(t=>!t.status&&!(areaOf(t.area).archived)),
  inbox:()=>inboxArea(),
- addTask:(areaId,name)=>{const t={id:uid(),area:areaId,name,days:1,weekends:true,start:null,due:null,created:iso(today)};if(areaOf(areaId).inbox)state.tasks.unshift(t);else state.tasks.push(t);open[areaId]=true;return t},
+ addTask:(areaId,name)=>{const t={id:uid(),area:areaId,name,days:1,weekends:true,start:null,due:null,created:iso(today),createdAt:Date.now()};if(areaOf(areaId).inbox)state.tasks.unshift(t);else state.tasks.push(t);open[areaId]=true;return t},
  addArea:name=>{const used=state.areas.map(a=>a.color),pal=['#1a73e8','#7c4dff','#e5352b','#0f9d58','#f29900','#00897b','#d81b60','#5e35b1','#f4511e','#3949ab'];
   const a={id:uid(),name,color:pal.find(c=>!used.includes(c))||pal[state.areas.length%pal.length]};state.areas.push(a);open[a.id]=true;return a},
  areaName:id=>areaOf(id).name,
@@ -682,7 +691,7 @@ function openCmp(aid){const a=areaOf(aid);if(!a)return;cmpArea=aid;cmp.style.set
  cmp.hidden=false;mic.hidden=false;const ta=$('#cmpText');ta.focus();dictBox=ta;placeCmp();setTimeout(placeCmp,350)}
 function closeCmp(){cmp.hidden=true;stopTalk();setTimeout(placeMic,0);$('#cmpText').value='';cmpArea=null;if(dictBox===$('#cmpText'))dictBox=null;$('#cmpText').blur()}
 function addFromCmp(){const v=$('#cmpText').value.replace(/\s+/g,' ').trim();if(!v){$('#cmpText').focus();return}const aid=cmpArea;
- state.tasks.push({id:uid(),area:aid,name:v,days:1,weekends:true,start:null,due:null,created:iso(today)});open[aid]=true;closeCmp();commit()}
+ state.tasks.push({id:uid(),area:aid,name:v,days:1,weekends:true,start:null,due:null,created:iso(today),createdAt:Date.now()});open[aid]=true;closeCmp();commit()}
 $('#cmpAdd').addEventListener('click',addFromCmp);$('#cmpCancel').addEventListener('click',closeCmp);
 $('#cmpText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addFromCmp()}else if(e.key==='Escape')closeCmp()});
 
@@ -705,7 +714,7 @@ const native=()=>window.webkit?.messageHandlers?.dictate;
 window.__dictOn=()=>{mic.classList.add('on')};
 window.__dictOff=()=>{mic.classList.remove('on');talking=false;dictBox&&dictBox.classList.remove('hearing');
  if(quick){quick=false;qpanel.hidden=true;const v=quickBox.value.replace(/\s+/g,' ').trim();quickBox.value='';grow(quickBox);if(dictBox===quickBox)dictBox=null;
-  if(v&&!viewOnly){const a=inboxArea(),name=v.charAt(0).toUpperCase()+v.slice(1);state.tasks.unshift({id:uid(),area:a.id,name,days:1,weekends:true,start:null,due:null,created:iso(today)});open[a.id]=true;commit();say('✓ Added to Unassigned: '+name,4000)}
+  if(v&&!viewOnly){const a=inboxArea(),name=v.charAt(0).toUpperCase()+v.slice(1);state.tasks.unshift({id:uid(),area:a.id,name,days:1,weekends:true,start:null,due:null,created:iso(today),createdAt:Date.now()});open[a.id]=true;commit();say('✓ Added to Unassigned: '+name,4000)}
   else if(!v)say('I didn\'t hear anything. Tap the button, talk, then tap it again.')}};
 window.__dictErr=m=>{window.__dictOff();say(m,6000)};
 window.__dictText=(t)=>{if(!dictBox)return;if(dictBox===quickBox){quickBox.value=t;grow(quickBox);quickBox.scrollTop=quickBox.scrollHeight;return}dictBox.value=(dictBase?dictBase+' ':'')+t;grow(dictBox);if(dictBox.id==='cmpText')placeCmp()};
@@ -784,7 +793,7 @@ function stopScroll(){sx=sy=0}
 // dialog
 let cur=null;
 function updEnd(){if(!cur)return;const t={...cur,days:parseInt($('#ddays').value)||1,weekends:$('#dwk').checked,start:$('#dstart').value||cur.start};
- $('#dend').textContent=t.start?'Finishes '+fmt(addD(day0,span(t)[1])):''}
+ $('#dend').textContent=(t.start?'Finishes '+fmt(addD(day0,span(t)[1])):'')+(t.placedAt&&!t.status?` · on the chart since ${fmtAt(t.placedAt)} (${fmtDur(Date.now()-t.placedAt)} so far)`:'')+(t.createdAt?` · entered ${fmtAt(t.createdAt)}`:'')}
 function openDlg(t,fromChart){cur=t;{const p=$('#dprompt');p.hidden=!fromChart||viewOnly||!t.start;p.classList.toggle('on',!!t.prompted);p.textContent=t.prompted?'⚡ Prompted ✓':'⚡ Prompted'}$('#dform').classList.toggle('ro',viewOnly);['dname','dstart','ddays','ddue','dwk'].forEach(i=>$('#'+i).disabled=viewOnly);$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();$('#dlg').showModal();grow($('#dname'));if(matchMedia('(pointer:coarse)').matches)document.activeElement?.blur?.()}
 $('#dform').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.tagName==='INPUT'||e.target.id==='dname')){e.preventDefault();$('#dlg').close('save')}});
 ['#ddays','#dwk','#dstart'].forEach(s=>$(s).addEventListener('input',updEnd));
