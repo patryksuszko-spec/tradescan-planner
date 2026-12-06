@@ -38,6 +38,7 @@ body.viewonly .wk, body.viewonly .days input{pointer-events:none}
 #planSel{font:600 14px Figtree,sans-serif;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .crewRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .viewbanner{background:#fff4d6;color:#5c4400;border-radius:12px;padding:8px 12px;font-weight:600;margin:0 0 10px}
+.chip,.bar,.blab{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #cmp{position:fixed;z-index:998;background:var(--panel);border:2px solid var(--c,#1a73e8);border-radius:18px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,0,0,.28);box-sizing:border-box}#cmp[hidden]{display:none}
 .cmphead{font:600 14px Figtree,sans-serif;color:var(--mute);margin-bottom:8px}.cmphead b{color:var(--c,#1a73e8)}
 #cmpText,dialog textarea{display:block;width:100%;box-sizing:border-box;resize:none;overflow:hidden;font:17px/1.4 Figtree,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);user-select:text}
@@ -350,31 +351,37 @@ $('#rdlg').addEventListener('close',()=>{if($('#rdlg').returnValue!=='save')retu
 
 // one drag engine for chips and bars
 let D=null;
-function down(e,kind,el){D={kind,el,t:state.tasks.find(x=>x.id===el.dataset.t),x0:e.clientX,y0:e.clientY,on:false,rz:kind==='bar'&&e.target.classList.contains('rz'),w0:el.offsetWidth,pid:e.pointerId};
- try{el.setPointerCapture(e.pointerId)}catch(_){} }
+function down(e,kind,el){D={kind,el,t:state.tasks.find(x=>x.id===el.dataset.t),x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,moved:false,rz:kind==='bar'&&e.target.classList.contains('rz'),w0:el.offsetWidth,pid:e.pointerId};
+ try{el.setPointerCapture(e.pointerId)}catch(_){}
+ // a light touch held still for a moment picks the task up too, no hard press or wiggle needed
+ const me=D;me.hold=setTimeout(()=>{if(D===me&&!me.on&&!me.rz)lift(me.x,me.y)},300)}
+function lift(x,y){D.on=true;busy=true;
+ if(!D.rz){const g=document.createElement('div');g.className='ghost-pill';g.style.setProperty('--c',areaOf(D.t.area).color);
+  g.innerHTML='<span></span><i></i>';g.firstChild.textContent=D.t.name;g.lastChild.textContent=D.t.days+(D.t.days==1?' day':' days');document.body.appendChild(g);D.g=g;D.el.classList.add('src');navigator.vibrate?.(15);
+  g.style.translate=`${x-24}px ${y-22}px`}}
 $('#list').addEventListener('pointerdown',e=>{const c=e.target.closest('.chip');if(!c||e.target.closest('input,button'))return;down(e,'chip',c)});
 $('#rows').addEventListener('pointerdown',e=>{const l=e.target.closest('.blab');const b=e.target.closest('.bar')||(l&&$('#rows').querySelector(`.bar[data-t="${CSS.escape(l.dataset.t)}"]`));if(!b)return;e.preventDefault();down(e,'bar',b)});
-document.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.pid)return;
- if(!D.on){if(Math.hypot(e.clientX-D.x0,e.clientY-D.y0)<6)return;D.on=true;busy=true;
-  if(!D.rz){const g=document.createElement('div');g.className='ghost-pill';g.style.setProperty('--c',areaOf(D.t.area).color);
-   g.innerHTML='<span></span><i></i>';g.firstChild.textContent=D.t.name;g.lastChild.textContent=D.t.days+(D.t.days==1?' day':' days');document.body.appendChild(g);D.g=g;D.el.classList.add('src');navigator.vibrate?.(15)}}
+document.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.pid)return;D.x=e.clientX;D.y=e.clientY;
+ const far=Math.hypot(e.clientX-D.x0,e.clientY-D.y0)>=6;if(far)D.moved=true;
+ if(!D.on){if(!far)return;clearTimeout(D.hold);lift(e.clientX,e.clientY)}else if(!D.moved)return;
  if(D.rz){D.el.style.width=Math.max(DAYW-4,D.w0+e.clientX-D.x0)+'px';return}
  D.g.style.translate=`${e.clientX-24}px ${e.clientY-22}px`;
  autoScroll(e.clientX,e.clientY);
  const d=dayAt(e.clientX,e.clientY),ar=areaAt(e.clientX,e.clientY);
  $('#tl').classList.toggle('target',d!=null);document.querySelectorAll('.area.target').forEach(x=>x!==ar&&x.classList.remove('target'));ar&&ar.classList.add('target');
  showDrop(d)});
-function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;
+function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;clearTimeout(d0.hold);
  document.querySelectorAll('.target').forEach(x=>x.classList.remove('target'));
  if(d0.g)d0.g.remove();d0.el.classList.remove('src');stopScroll();
  if(!d0.on){if(e.type==='pointerup')openDlg(d0.t);return}
  if(d0.rz){const [s]=span(d0.t),e2=s+Math.max(1,Math.round((d0.el.offsetWidth+4)/DAYW))-1;d0.t.days=workDays(d0.t,s,e2);commit();return}
- if(e.type==='pointercancel'){render();return}
+ if(e.type==='pointercancel'||!d0.moved){render();return}
  const d=dayAt(e.clientX,e.clientY),ar=areaAt(e.clientX,e.clientY);
  if(d!=null){d0.t.start=iso(addD(day0,span(d0.t,d)[0]));commit()}
  else if(ar){d0.t.start=null;d0.t.area=ar.dataset.a;open[ar.dataset.a]=true;commit()}
  else render()}
 document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.chip, .bar, .blab'))e.preventDefault()});
 // number boxes: caret goes after the number, and a Done bar sits above the phone keypad
 const doneBar=document.createElement('div');doneBar.id='kbdone';doneBar.hidden=true;doneBar.innerHTML='<button type="button">Done</button>';document.body.appendChild(doneBar);
 function placeBar(){const vv=window.visualViewport;placeCmp();placeMic();if(!vv||doneBar.hidden)return;doneBar.style.top=(vv.offsetTop+vv.height-doneBar.offsetHeight)+'px';doneBar.style.left=vv.offsetLeft+'px';doneBar.style.width=vv.width+'px'}
