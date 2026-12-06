@@ -68,7 +68,9 @@ input.opencmp{cursor:text}
 #toast{position:fixed;z-index:1001;background:#14171c;color:#fff;font:600 15px system-ui,sans-serif;padding:12px 14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);text-align:center}#toast[hidden]{display:none}
 input.hearing{outline:3px solid #e5352b;outline-offset:2px}
 #kbdone{position:fixed;left:0;z-index:1000;display:flex;justify-content:flex-end;padding:6px 12px;background:#d1d4da;border-top:1px solid #b5b9c1}#kbdone[hidden]{display:none}#kbdone button{font:700 17px system-ui,sans-serif;color:#0a64d8;background:none;border:0;padding:6px 10px}
-.ahead{touch-action:none;cursor:grab}.area.lift{position:relative;z-index:5;scale:1.02;box-shadow:0 14px 30px rgba(0,0,0,.28);transition:scale .15s,box-shadow .15s}.area.lift .ahead{cursor:grabbing}
+.ahead{touch-action:none;cursor:grab}
+.area.pslot{background:transparent!important;box-shadow:none!important;outline:2px dashed color-mix(in srgb,var(--c,#888) 55%,transparent);outline-offset:-2px;overflow:hidden}.area.pslot>*{visibility:hidden}
+.area.pfloat{position:fixed;z-index:60;margin:0;pointer-events:none;box-shadow:0 22px 44px rgba(0,0,0,.32),0 4px 10px rgba(0,0,0,.18);transform-origin:center 30px;will-change:transform}.area.pfloat .ahead{cursor:grabbing}
 .ahead .chev{transition:transform .2s;font-size:12px}.area.open .chev{transform:rotate(90deg)}
 .phead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 12px}
 .phead h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em}
@@ -510,22 +512,38 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.
 
 // drag a project's coloured bar up or down to reorder the projects
 let P=null,noClick=false;
+// drag a whole project: it lifts off as a floating card that follows your finger, the others slide out of the way, then it settles in place
 $('#list').addEventListener('pointerdown',e=>{const h=e.target.closest('.ahead');if(!h||e.target.closest('button')||e.button>0)return;
- P={el:h.parentNode,y0:e.clientY,pid:e.pointerId,on:false};try{h.setPointerCapture(e.pointerId)}catch(_){} });
-document.addEventListener('pointermove',e=>{if(!P||e.pointerId!==P.pid)return;
- if(!P.on){if(Math.abs(e.clientY-P.y0)<6)return;P.on=true;busy=true;P.el.classList.add('lift');navigator.vibrate?.(15)}
- e.preventDefault();
+ P={el:h.parentNode,y0:e.clientY,y:e.clientY,pid:e.pointerId,on:false,sy0:scrollY};try{h.setPointerCapture(e.pointerId)}catch(_){}
+ const me=P;me.hold=setTimeout(()=>{if(P===me&&!me.on)pLift()},350)});
+function pLift(){P.on=true;busy=true;clearTimeout(P.hold);const r=P.el.getBoundingClientRect();P.r=r;
+ const g=P.el.cloneNode(true);g.classList.add('pfloat');g.removeAttribute('data-a');
+ Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px'});document.body.appendChild(g);P.g=g;
+ P.el.classList.add('pslot');P.el.style.height=r.height+'px';navigator.vibrate?.(15);pMove()}
+function pFlip(L,fn){const kids=[...L.querySelectorAll(':scope > .area')],before=new Map(kids.map(k=>[k,k.getBoundingClientRect().top]));fn();
+ kids.forEach(k=>{if(k===P.el)return;const d=before.get(k)-k.getBoundingClientRect().top;if(!d)return;
+  k.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'})})}
+function pMove(){P.g.style.transform=`translateY(${P.y-P.y0}px) scale(1.03) rotate(-.6deg)`;
  const L=$('#list'),others=[...L.querySelectorAll(':scope > .area')].filter(x=>x!==P.el);
- let before=null;for(const o of others){const r=o.querySelector('.ahead').getBoundingClientRect();if(e.clientY<r.top+r.height/2){before=o;break}}
- if(before){if(P.el.nextElementSibling!==before)L.insertBefore(P.el,before)}else if(L.lastElementChild!==P.el)L.appendChild(P.el);
+ const gr=P.g.getBoundingClientRect(),mid=gr.top+Math.min(gr.height,60)/2;
+ let before=null;for(const o of others){const r=o.getBoundingClientRect();if(mid<r.top+Math.min(r.height,60)/2){before=o;break}}
+ if(before){if(P.el.nextElementSibling!==before)pFlip(L,()=>L.insertBefore(P.el,before))}
+ else{const last=others[others.length-1];if(last&&(last.compareDocumentPosition(P.el)&Node.DOCUMENT_POSITION_PRECEDING))pFlip(L,()=>last.after(P.el))}}
+document.addEventListener('pointermove',e=>{if(!P||e.pointerId!==P.pid)return;P.y=e.clientY;
+ if(!P.on){if(Math.abs(e.clientY-P.y0)<6)return;pLift()}
+ e.preventDefault();pMove();
  if(e.clientY<70)window.scrollBy(0,-14);else if(e.clientY>innerHeight-70)window.scrollBy(0,14)});
-function pup(e){if(!P||e.pointerId!==P.pid)return;const p=P;P=null;busy=false;if(!p.on)return;
- p.el.classList.remove('lift');noClick=true;setTimeout(()=>noClick=false,0);
- const order=[...$('#list').querySelectorAll(':scope > .area')].map(x=>x.dataset.a);
- const live=order.map(id=>state.areas.find(a=>a.id===id)).filter(Boolean);
- const rest=state.areas.filter(a=>!order.includes(a.id));
- if(live.map(a=>a.id).join()===state.areas.filter(a=>!a.archived).map(a=>a.id).join()){render();return}
- state.areas=[...live,...rest];commit()}
+function pup(e){if(!P||e.pointerId!==P.pid)return;const p=P;P=null;busy=false;clearTimeout(p.hold);if(!p.on)return;
+ noClick=true;setTimeout(()=>noClick=false,0);
+ const to=p.el.getBoundingClientRect(),g=p.g;g.style.transition='transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s';
+ g.style.transform=`translateY(${to.top-p.r.top}px)`;g.style.boxShadow='none';
+ const done=()=>{g.remove();p.el.classList.remove('pslot');p.el.style.height='';
+  const order=[...$('#list').querySelectorAll(':scope > .area')].map(x=>x.dataset.a);
+  const live=order.map(id=>state.areas.find(a=>a.id===id)).filter(Boolean);
+  const rest=state.areas.filter(a=>!order.includes(a.id));
+  if(live.map(a=>a.id).join()===state.areas.filter(a=>!a.archived).map(a=>a.id).join()){render();return}
+  state.areas=[...live,...rest];commit()};
+ let fired=false;const once=()=>{if(!fired){fired=true;done()}};g.addEventListener('transitionend',once,{once:true});setTimeout(once,300)}
 document.addEventListener('pointerup',pup);document.addEventListener('pointercancel',pup);
 
 function dayAt(x,y){const tl=$('#tl').getBoundingClientRect(),r=$('#rows').getBoundingClientRect();
