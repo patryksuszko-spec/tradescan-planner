@@ -130,6 +130,14 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 <div class="tabs" role="tablist"><button class="tab" id="tabDone" role="tab">✓ Finished tasks<b id="nDone">0</b></button><button class="tab" id="tabDel" role="tab">Archived tasks<b id="nDel">0</b></button><button class="tab" id="tabProj" role="tab">Archived projects<b id="nProj">0</b></button></div>
 <div class="sheet" id="sheet" hidden></div>
 </div>
+<div id="imp" class="login" hidden style="background:color-mix(in srgb,var(--bg) 92%,transparent)"><form id="impForm" class="lcard">
+ <h2>Bring your tasks over</h2>
+ <p class="sub" style="margin:0 0 10px">In your Claude planner, press <b>Copy tasks for the app</b>, then paste here and press Import.</p>
+ <textarea id="impText" rows="6" style="width:100%;font:14px ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);user-select:text" placeholder="Paste here"></textarea>
+ <p id="impErr" class="lerr"></p>
+ <button class="btn" style="width:100%;margin-top:6px">Import my tasks</button>
+ <button class="sm" type="button" id="impEmpty" style="margin-top:12px">Start with an empty planner</button>
+</form></div>
 <div id="login" class="login" hidden><form id="loginForm" class="lcard">
  <h2>TradeScan3D Planner</h2><p class="sub" style="margin:0 0 12px">Sign in with your TradeScan3D account.</p>
  <label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username" required>
@@ -204,7 +212,7 @@ function renderTL(){
   placed.map(({t,se:[s,e]},r)=>{const late=t.due&&iso(addD(day0,e))>t.due,y=r*ROWH+14;let off='';
    if(!t.weekends)for(let i=s;i<=e;i++)if(isWE(i))off+=`<span class="off" style="left:${(i-s)*DAYW}px;width:${DAYW}px"></span>`;
    return (t.due?`<div class="due" style="left:${(dIdx(t.due)+1)*DAYW}px;top:${y-4}px;height:40px"></div>`:'')+
-   `<div class="bar ${late?'late':''}" data-t="${esc(t.id)}" style="--c:${esc(areaOf(t.area).color)};left:${s*DAYW+2}px;top:${y}px;width:${(e-s+1)*DAYW-4}px" title="${esc(t.name)}">${off}<span style="position:relative">${t.days}d</span><span class="rz"></span></div>
+   `<div class="bar ${late?'late':''}" data-t="${esc(t.id)}" style="--c:${esc(areaOf(t.area).color)};left:${s*DAYW+2}px;top:${y}px;width:${(e-s+1)*DAYW-4}px" title="${esc(t.name)}">${off}<span style="position:relative">${t.days}d${t.planned!=null&&t.days>t.planned?` (+${t.days-t.planned} late)`:''}</span><span class="rz"></span></div>
     <div class="blab" style="left:${(e+1)*DAYW+8}px;top:${y}px">${esc(t.name)}${late?' · late':''}</div>`}).join('');
 }
 let tab=null;
@@ -227,10 +235,10 @@ function renderBottom(){
   if(!done.length){S.innerHTML='<p class="none" style="padding:10px 4px">No finished tasks yet. Tap a task or bar and press ✓ Mark finished.</p>';return}
   S.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Area</th><th>Started</th><th>Finished</th><th>Planned</th><th>Actual</th><th>Difference</th><th></th></tr></thead><tbody>${done.map(t=>{
    let act=null;if(t.start&&t.finished){const s=dIdx(t.start),f=dIdx(t.finished);act=f>=s?workDays(t,s,f):null}
-   const diff=act==null?null:act-t.days;
+   const plan=t.planned??t.days,diff=act==null?null:act-plan;
    return `<tr data-t="${esc(t.id)}"><td data-l="Task"><b>${esc(t.name)}</b></td><td data-l="Area">${dot(t)}</td><td class="n" data-l="Started">${short(t.start)}</td>
     <td class="n" data-l="Finished"><input type="date" class="fin" value="${esc(t.finished||'')}" aria-label="Finished on"></td>
-    <td class="n" data-l="Planned">${t.days} ${t.days==1?'day':'days'}</td><td class="n" data-l="Actual">${act==null?'—':act+(act==1?' day':' days')}</td>
+    <td class="n" data-l="Planned">${plan} ${plan==1?'day':'days'}</td><td class="n" data-l="Actual">${act==null?'—':act+(act==1?' day':' days')}</td>
     <td class="n ${diff>0?'over':diff<0?'under':''}" data-l="Difference">${diff==null?'—':diff===0?'On time':diff>0?diff+' over':(-diff)+' early'}</td>
     <td data-l="" style="white-space:nowrap"><button class="sm" data-act="undo">Not finished</button> <button class="sm red" data-act="kill">Delete</button></td></tr>`}).join('')}</tbody></table></div>
    <p class="hint">Actual counts working days from start to finish${''}, skipping weekends unless the task works weekends. Change a finish date if you marked it late.</p>`;
@@ -240,6 +248,13 @@ function renderBottom(){
    <p class="hint">Assigned is the day it was scheduled to start, or the day it was added if it was never put on the timeline.</p>`;
  }
 }
+// Unfinished tasks whose end date has passed carry over: they now end today,
+// or on the next working day when the task has weekends off. The original plan is kept in t.planned.
+function rollOver(){const ti=dIdx(iso(today));let ch=false;
+ for(const t of state.tasks){if(!t.start||t.status||areaOf(t.area).archived)continue;
+  const [s,e]=span(t);if(e>=ti)continue;let tg=ti;if(!t.weekends)while(isWE(tg))tg++;
+  if(t.planned==null)t.planned=t.days;t.days=workDays(t,s,tg);ch=true}
+ if(ch)commit()}
 function render(){renderList();renderTL();renderBottom()}
 $('#tabDone').onclick=()=>{tab=tab==='done'?null:'done';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('#tabDel').onclick=()=>{tab=tab==='del'?null:'del';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
@@ -334,15 +349,22 @@ $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)re
 
 // data
 render();setTimeout(()=>$('#toToday').click(),60);
+setInterval(()=>{const n=new Date();n.setHours(0,0,0,0);if(+n!==+today)location.reload()},60000);
 const timer=setTimeout(()=>status('Can’t reach your saved plan yet'),12000);
-const SEED={"areas": [{"color": "#1a73e8", "id": "web", "name": "Website"}, {"color": "#7b4fe0", "id": "ios", "name": "iPhone App"}, {"color": "#e5352b", "id": "ar", "name": "AR in Android"}, {"color": "#0f9d58", "id": "res", "name": "Research"}, {"color": "#f29900", "id": "adv", "name": "Product AR Advertising"}], "rev": 126, "tasks": [{"area": "ios", "created": "2026-12-06", "days": 1, "due": null, "id": "61ptih7", "name": "FInish AR model move to align with corner", "start": "2026-12-06", "weekends": true}, {"area": "adv", "created": "2026-12-06", "days": 3, "due": null, "id": "9dp6cdr", "name": "Come up with an advertisement for TradeScan3D", "start": null, "weekends": true}, {"area": "web", "created": "2026-12-06", "days": 1, "due": null, "id": "15rx6x1", "name": "Redesign the look", "start": null, "weekends": true}, {"area": "web", "created": "2026-12-06", "days": 1, "due": null, "id": "2pvyaq4", "name": "Give it more LiDar imaging", "start": null, "weekends": true}, {"area": "ios", "created": "2026-12-06", "days": 1, "due": null, "id": "ean5u26", "name": "Work on mileage tracking by GPS. Make sure it works.", "start": "2026-12-06", "weekends": true}, {"area": "ios", "created": "2026-12-06", "days": 1, "due": null, "id": "qxculeb", "name": "Take a test drive with mileage tracker", "start": "2026-12-06", "weekends": true}, {"area": "ar", "created": "2026-12-06", "days": 1, "due": null, "id": "ww1d1s5", "name": "Buy the Meta headset", "start": null, "weekends": true}, {"area": "ar", "created": "2026-12-06", "days": 1, "due": null, "id": "ix3w1at", "name": "Integrate android into AR playback of iPhone captures", "start": null, "weekends": true}, {"area": "web", "created": "2026-12-06", "days": 1, "due": null, "id": "zsvcbcj", "name": "Turn on access to the website", "start": null, "weekends": true}, {"area": "ios", "created": "2026-12-06", "days": 1, "due": null, "id": "9iqt2n0", "name": "Work on receipt tracking, with automatic picture receipt processing and filing", "start": "2026-12-07", "weekends": true}, {"area": "res", "created": "2026-12-06", "days": 1, "due": null, "id": "eonsjxs", "name": "Find out how much my competitors spend on advertising", "start": null, "weekends": true}, {"area": "ios", "created": "2026-12-06", "days": 1, "due": null, "id": "sjxfcs0", "name": "Make the AR bottom menu smaller to fit iphone better", "start": "2026-12-07", "weekends": true}]};
 const {initializeApp}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js');
 const {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,setPersistence,browserLocalPersistence,sendPasswordResetEmail}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
 const {initializeFirestore,persistentLocalCache,doc,onSnapshot,setDoc}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
 const app=initializeApp({apiKey:"AIzaSyDabZuRCluKku2JUe5OQqcfmoxH1gcQTWo",authDomain:"tradescan-app.firebaseapp.com",projectId:"tradescan-app",storageBucket:"tradescan-app.firebasestorage.app",messagingSenderId:"580746252412",appId:"1:580746252412:web:ac30b13ec63156c42779f9"});
+const {initializeAppCheck,ReCaptchaEnterpriseProvider}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js');
+initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6LfqrDouAAAAAAApvWSLSim3qg7NhGImdKJ99kBO'),isTokenAutoRefreshEnabled:true});
 const auth=getAuth(app);await setPersistence(auth,browserLocalPersistence);
 let fdb;try{fdb=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){fdb=initializeFirestore(app,{})}
 let unsub=null;
+$('#impForm').addEventListener('submit',e=>{e.preventDefault();$('#impErr').textContent='';
+ try{const d=JSON.parse($('#impText').value.trim());if(!Array.isArray(d.areas)||!Array.isArray(d.tasks))throw 0;
+  state={areas:d.areas,tasks:d.tasks,rev:(d.rev|0)+1};render();save();$('#imp').hidden=true}catch(_){$('#impErr').textContent='That doesn\'t look like the copied tasks. Copy them again and paste the whole thing.'}});
+$('#impEmpty').onclick=()=>{state={areas:[{id:'web',name:'Website',color:'#1a73e8'}],tasks:[],rev:1};render();save();$('#imp').hidden=true};
+
 $('#signout').onclick=()=>signOut(auth);
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();$('#loginErr').textContent='';$('#loginBtn').disabled=true;
  try{await signInWithEmailAndPassword(auth,$('#loginEmail').value.trim(),$('#loginPass').value)}catch(err){$('#loginErr').textContent=err.code==='auth/invalid-credential'?'Wrong email or password.':'Could not sign in ('+(err.code||'error')+').'}
@@ -356,11 +378,12 @@ onAuthStateChanged(auth,user=>{
  const ref=doc(fdb,'accounts',user.uid,'planner','main');
  docRef={set:d=>setDoc(ref,d)};
  unsub=onSnapshot(ref,{includeMetadataChanges:false},s=>{if(!s.metadata.fromCache)clearTimeout(timer);
-  if(!s.exists()){if(!s.metadata.fromCache){state=JSON.parse(JSON.stringify(SEED));state.rev=(state.rev|0)+1;render();save()}return}
+  if(!s.exists()){if(!s.metadata.fromCache){clearTimeout(timer);status('No tasks yet');$('#imp').hidden=false}return}
+  $('#imp').hidden=true;
   const d=s.data();
   if(busy||saving||s.metadata.hasPendingWrites){return}
   if(d&&Array.isArray(d.areas)&&(d.rev??0)>=(state.rev??-1)){const c=JSON.parse(JSON.stringify(d));
-   state={areas:c.areas,tasks:Array.isArray(c.tasks)?c.tasks:[],rev:c.rev??0};render()}
+   state={areas:c.areas,tasks:Array.isArray(c.tasks)?c.tasks:[],rev:c.rev??0};render();rollOver()}
   status(s.metadata.fromCache?'Offline: changes will sync':'Saved')},e=>{clearTimeout(timer);status('Could not load ('+(e.code||'error')+')')});
 });
 }
