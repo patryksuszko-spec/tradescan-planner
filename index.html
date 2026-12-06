@@ -377,7 +377,7 @@ onAuthStateChanged(auth,user=>{
  if(!user){clearTimeout(timer);status('Signed out');docRef=null;return}
  const ref=doc(fdb,'accounts',user.uid,'planner','main');
  docRef={set:d=>setDoc(ref,d)};
- unsub=onSnapshot(ref,{includeMetadataChanges:false},s=>{if(!s.metadata.fromCache)clearTimeout(timer);
+ unsub=onSnapshot(ref,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache)clearTimeout(timer);
   if(!s.exists()){if(!s.metadata.fromCache){clearTimeout(timer);status('No tasks yet');$('#imp').hidden=false}return}
   $('#imp').hidden=true;
   const d=s.data();
