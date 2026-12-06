@@ -39,6 +39,21 @@ body.viewonly .wk, body.viewonly .days input{pointer-events:none}
 .crewRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .viewbanner{background:#fff4d6;color:#5c4400;border-radius:12px;padding:8px 12px;font-weight:600;margin:0 0 10px}
 .chip,.bar,.blab{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tl{max-height:min(70vh,760px)}
+.tlwrap{display:flex;gap:10px;align-items:stretch}.tlwrap>.tl{flex:1;min-width:0}
+.vscrub{width:46px;flex:none;position:relative;touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer}
+.vscrub[hidden]{display:none}
+.vtrack{position:absolute;left:18px;width:10px;top:8px;bottom:8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 12%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.15)}
+.vthumb{position:absolute;left:-18px;width:46px;height:96px;box-sizing:border-box;border-radius:999px;background:linear-gradient(90deg,#4b93f0,#1a73e8);box-shadow:3px 4px 0 #0f4fa8,0 8px 18px rgba(26,115,232,.4);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 0;color:#fff;font-size:12px;cursor:grab}
+.vscrub.drag .vthumb{cursor:grabbing;filter:brightness(1.08);transform:scale(1.05)}
+.scrub{position:relative;margin:14px 2px 0;margin-right:calc(var(--vs,0px) + 2px);padding:14px 0 2px;touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer}
+.scrubTrack{position:relative;height:10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 12%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.15)}
+.scrubThumb{position:absolute;top:-17px;height:44px;width:118px;box-sizing:border-box;border-radius:999px;background:linear-gradient(180deg,#4b93f0,#1a73e8);box-shadow:0 4px 0 #0f4fa8,0 8px 18px rgba(26,115,232,.4);display:flex;align-items:center;justify-content:space-between;padding:0 12px;color:#fff;font:800 15px Figtree,sans-serif;cursor:grab;white-space:nowrap}
+.scrubThumb b{font-size:11px;opacity:.85}
+.scrub.drag .scrubThumb{cursor:grabbing;filter:brightness(1.08);transform:scale(1.05)}
+.scrubToday{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;border-radius:2px;background:#f2b600}
+.scrubMonths{position:relative;height:16px;margin-top:22px;font:600 11px Figtree,sans-serif;color:var(--mute)}
+.scrubMonths span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 #cmp{position:fixed;z-index:998;background:var(--panel);border:2px solid var(--c,#1a73e8);border-radius:18px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,0,0,.28);box-sizing:border-box}#cmp[hidden]{display:none}
 .cmphead{font:600 14px Figtree,sans-serif;color:var(--mute);margin-bottom:8px}.cmphead b{color:var(--c,#1a73e8)}
 #cmpText,dialog textarea{display:block;width:100%;box-sizing:border-box;resize:none;overflow:hidden;font:17px/1.4 Figtree,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);user-select:text}
@@ -146,7 +161,8 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 <div class="grid">
  <section class="panel"><div class="phead"><h2>Projects</h2><button class="btn" id="addArea">+ New project</button></div><div id="list"></div></section>
  <section class="tlsec">
-  <div class="tl" id="tl"><div class="tlin" id="tlin"><div class="dayhead" id="dayhead"></div><div class="rows" id="rows"></div></div></div>
+  <div class="tlwrap"><div class="tl" id="tl"><div class="tlin" id="tlin"><div class="dayhead" id="dayhead"></div><div class="rows" id="rows"></div></div></div><div class="vscrub" id="vscrub" hidden aria-label="Slide to move up and down the calendar"><div class="vtrack" id="vtrack"><div class="vthumb" id="vthumb"><b>▲</b><b>▼</b></div></div></div></div>
+  <div class="scrub" id="scrub" aria-label="Slide to move along the calendar"><div class="scrubTrack" id="scrubTrack"><div class="scrubToday" id="scrubToday"></div><div class="scrubThumb" id="scrubThumb"><b>◀</b><span id="scrubDate"></span><b>▶</b></div></div><div class="scrubMonths" id="scrubMonths"></div></div>
   <p class="hint">Drag a bar to move it, or drag its right end to change the days. Striped parts are weekends off. Tap any task or bar to mark it finished, archive it, or set a finish-by date and the weekend option.</p>
  </section>
 </div>
@@ -291,7 +307,7 @@ function rollOver(){const ti=dIdx(iso(today));let ch=false;
   const [s,e]=span(t);if(e>=ti)continue;let tg=ti;if(!t.weekends)while(isWE(tg))tg++;
   if(t.planned==null)t.planned=t.days;t.days=workDays(t,s,tg);ch=true}
  if(ch)commit()}
-function render(){renderList();renderTL();renderBottom();syncReminders()}
+function render(){renderList();renderTL();renderBottom();syncReminders();requestAnimationFrame(()=>{placeV();placeScrub()})}
 $('#tabDone').onclick=()=>{tab=tab==='done'?null:'done';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('#tabDel').onclick=()=>{tab=tab==='del'?null:'del';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('#tabProj').onclick=()=>{tab=tab==='proj'?null:'proj';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
@@ -323,6 +339,42 @@ $('#addArea').onclick=()=>{if($('#newArea'))return;const n=document.createElemen
  $('#list').prepend(n);const i=n.querySelector('input');i.focus();n.querySelector('#cancelArea').onclick=()=>n.remove();n.onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();const v=i.value.trim();if(v){state.areas.push({id:uid(),name:v,color:COLORS[state.areas.length%COLORS.length]});commit()}else render()}};
 let landed=false;function goToday(smooth){const tl=$('#tl');const x=Math.max(0,(dIdx(iso(today))-2)*DAYW);if(smooth)tl.scrollTo({left:x,behavior:'smooth'});else tl.scrollLeft=x}
 $('#toToday').onclick=()=>goToday(true);
+// ---- slider under the calendar: drag it (or tap anywhere on it) to move along the dates without touching the tasks
+const tlEl=$('#tl'),trackEl=$('#scrubTrack'),thumbEl=$('#scrubThumb');
+function scrubGeo(){const tw=trackEl.clientWidth,max=Math.max(0,tlEl.scrollWidth-tlEl.clientWidth);return {tw,max,th:Math.min(tw,thumbEl.offsetWidth||118)}}
+function placeScrub(){const {tw,max,th}=scrubGeo();if(!tw)return;$('#scrubDate').textContent=addD(day0,Math.floor((tlEl.scrollLeft+tlEl.clientWidth/2)/DAYW)).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ thumbEl.style.left=(max?(tw-th)*tlEl.scrollLeft/max:0)+'px';
+ const ti=dIdx(iso(today));$('#scrubToday').style.left=(tw*(ti+.5)/NDAYS)+'px';
+ const M=$('#scrubMonths');let h='';for(let i=0;i<NDAYS;i++){const d=addD(day0,i);if(d.getDate()===1||i===0&&d.getDate()<20)h+=`<span style="left:${tw*(i+.5)/NDAYS}px">${d.toLocaleDateString(undefined,{month:'short'})}</span>`}
+ if(M.dataset.h!==h+tw){M.innerHTML=h;M.dataset.h=h+tw}}
+tlEl.addEventListener('scroll',placeScrub,{passive:true});window.addEventListener('resize',placeScrub);
+let sc=null;
+
+// ---- side slider: shows when the chart has more rows than fit; slide it to move up and down
+const vEl=$('#vscrub'),vTrack=$('#vtrack'),vThumb=$('#vthumb');
+function placeV(){const max=tlEl.scrollHeight-tlEl.clientHeight;const show=max>4;
+ if(vEl.hidden===show){vEl.hidden=!show;document.documentElement.style.setProperty('--vs',show?'56px':'0px');placeScrub()}
+ if(!show)return;const th=vTrack.clientHeight,h=vThumb.offsetHeight;vThumb.style.top=Math.max(0,(th-h)*tlEl.scrollTop/max)+'px'}
+tlEl.addEventListener('scroll',placeV,{passive:true});window.addEventListener('resize',placeV);
+let vs=null;
+vEl.addEventListener('pointerdown',e=>{e.preventDefault();const r=vTrack.getBoundingClientRect(),h=vThumb.offsetHeight,t=parseFloat(vThumb.style.top)||0,y=e.clientY-r.top;
+ vs={pid:e.pointerId,top:r.top,grab:(y>=t-8&&y<=t+h+8)?Math.min(h,Math.max(0,y-t)):h/2};try{vEl.setPointerCapture(e.pointerId)}catch(_){}vEl.classList.add('drag');vTo(e.clientY)});
+function vTo(cy){if(!vs)return;const th=vTrack.clientHeight,h=vThumb.offsetHeight,max=tlEl.scrollHeight-tlEl.clientHeight;
+ const pos=Math.min(th-h,Math.max(0,cy-vs.top-vs.grab));tlEl.scrollTop=th>h?pos/(th-h)*max:0;placeV()}
+vEl.addEventListener('pointermove',e=>{if(vs&&e.pointerId===vs.pid)vTo(e.clientY)});
+const vEnd=e=>{if(vs&&e.pointerId===vs.pid){vs=null;vEl.classList.remove('drag')}};
+vEl.addEventListener('pointerup',vEnd);vEl.addEventListener('pointercancel',vEnd);
+const STEP=16; // finger travel per day
+$('#scrub').addEventListener('pointerdown',e=>{e.preventDefault();const r=trackEl.getBoundingClientRect(),{tw,max,th}=scrubGeo();
+ const tl=parseFloat(thumbEl.style.left)||0,x=e.clientX-r.left,onThumb=x>=tl-8&&x<=tl+th+8;
+ if(!onThumb){const pos=Math.min(tw-th,Math.max(0,x-th/2));tlEl.scrollLeft=(tw-th)>0?pos/(tw-th)*max:0;placeScrub()}
+ sc={pid:e.pointerId,x0:e.clientX,s0:tlEl.scrollLeft};try{$('#scrub').setPointerCapture(e.pointerId)}catch(_){}
+ $('#scrub').classList.add('drag')});
+function scrubTo(cx){if(!sc)return;const {max}=scrubGeo();tlEl.scrollLeft=Math.min(max,Math.max(0,sc.s0+(cx-sc.x0)/STEP*DAYW));placeScrub()}
+$('#scrub').addEventListener('pointermove',e=>{if(sc&&e.pointerId===sc.pid)scrubTo(e.clientX)});
+const scEnd=e=>{if(sc&&e.pointerId===sc.pid){sc=null;$('#scrub').classList.remove('drag')}};
+$('#scrub').addEventListener('pointerup',scEnd);$('#scrub').addEventListener('pointercancel',scEnd);
+
 // ---- crew mode: someone else's plan is shown read-only; the only change allowed is "Mark finished"
 const BLOCK_CLICK='.aarch, .chip .x, .wk, input.opencmp, .add .btn, #addArea, [data-act], [data-pact], #remBtn, #crewBtn';
 document.addEventListener('pointerdown',e=>{if(!viewOnly)return;const t=e.target;if(!t.closest)return;
