@@ -2,6 +2,7 @@ import SwiftUI
 import WebKit
 import Speech
 import AVFoundation
+import UserNotifications
 
 // TradeScan3D Planner: the planner page, in its own app.
 // Tasks live in Firebase (the TradeScan3D project), so the phone and the desktop page share one list.
@@ -38,13 +39,17 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
     @Published var failed = false
     let webView: WKWebView
     private let dictation: Dictation
+    private let reminders: DailyReminders
 
     override init() {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()  // keeps you signed in between launches
         let d = Dictation()
         config.userContentController.add(d, name: "dictate")  // the planner's blue mic button talks to this
+        let r = DailyReminders()
+        config.userContentController.add(r, name: "reminders")  // the planner hands over each day's plan
         dictation = d
+        reminders = r
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
         dictation.webView = webView
@@ -169,5 +174,37 @@ final class Dictation: NSObject, WKScriptMessageHandler {
         task = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         js("__dictOff", [])
+    }
+}
+
+// Daily reminders. The planner sends the days ahead (time, title, task list);
+// this schedules them as notifications on the device, replacing the previous set.
+// Written as a plain bridge so the TradeScan3D app can reuse it as-is.
+final class DailyReminders: NSObject, WKScriptMessageHandler {
+    private struct Item: Decodable { let id: String; let at: Double; let title: String; let body: String }
+    private struct Payload: Decodable { let items: [Item] }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let text = message.body as? String, let data = text.data(using: .utf8),
+              let payload = try? JSONDecoder().decode(Payload.self, from: data) else { return }
+        let center = UNUserNotificationCenter.current()
+        let ours = { (ids: [String]) in ids.filter { $0.hasPrefix("ts3d-plan-") } }
+        center.getPendingNotificationRequests { pending in
+            center.removePendingNotificationRequests(withIdentifiers: ours(pending.map { $0.identifier }))
+            guard !payload.items.isEmpty else { return }
+            center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+                guard granted else { return }
+                for item in payload.items.prefix(60) {
+                    let content = UNMutableNotificationContent()
+                    content.title = item.title
+                    content.body = item.body
+                    content.sound = .default
+                    let date = Date(timeIntervalSince1970: item.at / 1000)
+                    let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+                    let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+                    center.add(UNNotificationRequest(identifier: "ts3d-plan-" + item.id, content: content, trigger: trigger))
+                }
+            }
+        }
     }
 }
