@@ -340,6 +340,8 @@ function rollOver(){const ti=dIdx(iso(today));let ch=false;
  for(const t of state.tasks){if(!t.start||t.status||areaOf(t.area).archived)continue;
   const [s,e]=span(t);if(e>=ti)continue;let tg=ti;if(!t.weekends)while(isWE(tg))tg++;
   if(t.planned==null)t.planned=t.days;t.days=workDays(t,s,tg);ch=true}
+ // a bar you stretched yourself past today is scheduled, not late
+ for(const t of state.tasks){if(t.planned==null||!t.start||t.status)continue;const [,e]=span(t);let tg=ti;if(!t.weekends)while(isWE(tg))tg++;if(e>tg){delete t.planned;ch=true}}
  if(ch)commit()}
 function render(){renderList();renderTL();renderBottom();syncReminders();requestAnimationFrame(()=>{placeV();placeScrub()})}
 $('#tabDone').onclick=()=>{tab=tab==='done'?null:'done';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
@@ -369,7 +371,7 @@ $('#list').addEventListener('click',e=>{
  if(e.target.classList.contains('x')){document.querySelectorAll('.chip .ask').forEach(a=>a.remove());const d=document.createElement('div');d.className='ask';
   d.innerHTML='<span>Archive this task?</span><button type="button" class="askno">No, keep it</button><button type="button" class="askyes">Yes, archive</button>';chip.appendChild(d)}
 });
-$('#list').addEventListener('change',e=>{if(e.target.matches('.days input')){const t=state.tasks.find(x=>x.id===e.target.closest('.chip').dataset.t);t.days=Math.min(120,Math.max(1,parseInt(e.target.value)||1));commit()}});
+$('#list').addEventListener('change',e=>{if(e.target.matches('.days input')){const t=state.tasks.find(x=>x.id===e.target.closest('.chip').dataset.t);t.days=Math.min(120,Math.max(1,parseInt(e.target.value)||1));delete t.planned;commit()}});
 $('#list').addEventListener('submit',e=>{e.preventDefault();openCmp(e.target.closest('.area').dataset.a)});
 $('#list').addEventListener('click',e=>{if(e.target.matches&&e.target.matches('input.opencmp'))openCmp(e.target.closest('.area').dataset.a)});
 $('#addArea').onclick=()=>{if($('#newArea'))return;const n=document.createElement('form');n.className='add';n.id='newArea';n.style.marginBottom='10px';n.innerHTML='<input placeholder="New project name" aria-label="New project name"><button class="btn">Add</button><button class="btn ghost" type="button" id="cancelArea">Cancel</button>';
@@ -463,10 +465,10 @@ function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;cl
  document.querySelectorAll('.target').forEach(x=>x.classList.remove('target'));
  if(d0.g)d0.g.remove();d0.el.classList.remove('src');stopScroll();
  if(!d0.on){if(e.type==='pointerup')openDlg(d0.t,d0.kind==='bar');return}
- if(d0.rz){const [s]=span(d0.t),e2=s+Math.max(1,Math.round((d0.el.offsetWidth+4)/DAYW))-1;d0.t.days=workDays(d0.t,s,e2);commit();return}
+ if(d0.rz){const [s]=span(d0.t),e2=s+Math.max(1,Math.round((d0.el.offsetWidth+4)/DAYW))-1;d0.t.days=workDays(d0.t,s,e2);delete d0.t.planned;commit();return}
  if(e.type==='pointercancel'||!d0.moved){render();return}
  const d=dayAt(e.clientX,e.clientY),ar=areaAt(e.clientX,e.clientY);
- if(d!=null){d0.t.start=iso(addD(day0,span(d0.t,d)[0]));commit()}
+ if(d!=null){d0.t.start=iso(addD(day0,span(d0.t,d)[0]));delete d0.t.planned;commit()}
  else if(ar){d0.t.start=null;d0.t.area=ar.dataset.a;open[ar.dataset.a]=true;commit()}
  else render()}
 document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
@@ -551,9 +553,9 @@ const Assistant=(H=>{
   if((m=s.match(/^(?:move|start|schedule|plan|put|set|push)\s+(.+?)\s+(?:to|on|for|till|until)\s+(.+)$/i))){
    const d=when(m[2]);const t=findTask(m[1]);
    if(!d){const a=findArea(m[2]);if(a&&t){t.area=a.id;t.start=null;open[a.id]=true;H.save();return `Moved ${say1(t.name)} into ${a.name}.`}return `I didn't catch the day. Try "move ${say1(m[1])} to Tuesday".`}
-   if(!t)return notFound(m[1]);t.start=H.iso(d);H.save();return `${say1(t.name)} starts ${spoken(d)}.`}
+   if(!t)return notFound(m[1]);t.start=H.iso(d);delete t.planned;H.save();return `${say1(t.name)} starts ${spoken(d)}.`}
   if((m=s.match(/^(?:make|set|change)\s+(.+?)\s+(?:to\s+)?(\w+)\s+days?(?:\s+long)?$/i))||(m=s.match(/^(.+?)\s+(?:takes|will take|needs)\s+(\w+)\s+days?$/i))){
-   const n=num(m[2]);const t=findTask(m[1]);if(!t)return notFound(m[1]);if(!n||n>365)return 'How many days?';t.days=n;H.save();return `${say1(t.name)} is now ${n} ${n===1?'day':'days'}.`}
+   const n=num(m[2]);const t=findTask(m[1]);if(!t)return notFound(m[1]);if(!n||n>365)return 'How many days?';t.days=n;delete t.planned;H.save();return `${say1(t.name)} is now ${n} ${n===1?'day':'days'}.`}
   if((m=s.match(/^(?:archive|delete|remove)\s+(.+)$/i))){const t=findTask(m[1]);if(!t)return notFound(m[1]);t.status='archived';t.archivedOn=H.iso(H.today());H.save();return `${say1(t.name)} is archived. You can bring it back from Archived tasks.`}
   return null}
  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -799,7 +801,7 @@ $('#dform').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.tagName
 ['#ddays','#dwk','#dstart'].forEach(s=>$(s).addEventListener('input',updEnd));
 $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)return;
  if(viewOnly){if(v==='done'&&!cur.status)crewFinish(cur);return}
- if(v==='save'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);cur.due=$('#ddue').value||null;cur.weekends=$('#dwk').checked;commit()}
+ if(v==='save'){const was=cur.start+'|'+cur.days;cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);if(cur.start+'|'+cur.days!==was)delete cur.planned;cur.due=$('#ddue').value||null;cur.weekends=$('#dwk').checked;commit()}
  if(v==='prompt'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.prompted=!cur.prompted;if(!cur.prompted)delete cur.prompted;commit()}
  if(v==='unplace'){cur.start=null;commit()}
  if(v==='done'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);cur.weekends=$('#dwk').checked;cur.status='done';delete cur.prompted;cur.finished=iso(today);commit();tab='done';renderBottom()}
