@@ -16,7 +16,10 @@ workflows:
       xcode: latest
     scripts:
       - name: Add the app icon
-        script: base64 -D -i icon.b64 -o Planner/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+        script: |
+          base64 -D -i icon.b64 -o /tmp/icon.png
+          sips -s format jpeg /tmp/icon.png --out /tmp/icon.jpg
+          sips -s format png /tmp/icon.jpg --out Planner/Assets.xcassets/AppIcon.appiconset/AppIcon.png
       - name: Make the Xcode project
         script: |
           brew install xcodegen
