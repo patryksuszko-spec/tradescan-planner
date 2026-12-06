@@ -1,0 +1,39 @@
+workflows:
+  ios-testflight:
+    name: TradeScan3D Planner - TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    working_directory: ios
+    integrations:
+      app_store_connect: Codemagic API key
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.patryksuszko.tradescanplanner
+      vars:
+        XCODE_PROJECT: Planner.xcodeproj
+        XCODE_SCHEME: Planner
+      xcode: latest
+    scripts:
+      - name: Add the app icon
+        script: base64 -D -i icon.b64 -o Planner/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+      - name: Make the Xcode project
+        script: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Set build number
+        script: agvtool new-version -all $BUILD_NUMBER
+      - name: Build the app
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
