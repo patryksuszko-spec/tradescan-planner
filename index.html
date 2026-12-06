@@ -332,7 +332,7 @@ function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;
 document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 // number boxes: caret goes after the number, and a Done bar sits above the phone keypad
 const doneBar=document.createElement('div');doneBar.id='kbdone';doneBar.hidden=true;doneBar.innerHTML='<button type="button">Done</button>';document.body.appendChild(doneBar);
-function placeBar(){const vv=window.visualViewport;placeMic();placeCmp();if(!vv||doneBar.hidden)return;doneBar.style.top=(vv.offsetTop+vv.height-doneBar.offsetHeight)+'px';doneBar.style.left=vv.offsetLeft+'px';doneBar.style.width=vv.width+'px'}
+function placeBar(){const vv=window.visualViewport;placeCmp();placeMic();if(!vv||doneBar.hidden)return;doneBar.style.top=(vv.offsetTop+vv.height-doneBar.offsetHeight)+'px';doneBar.style.left=vv.offsetLeft+'px';doneBar.style.width=vv.width+'px'}
 const TYPING='input:not([readonly]):not([type=date]):not([type=checkbox]):not([type=radio]),textarea';
 document.addEventListener('focusin',e=>{const el=e.target;if(!el.matches||!el.matches(TYPING))return;
  if(el.matches('input.num')){const end=()=>{try{const n=el.value.length;el.setSelectionRange(n,n)}catch(_){}};end();setTimeout(end,0);setTimeout(end,80)}
@@ -345,17 +345,19 @@ doneBar.addEventListener('pointerdown',e=>e.preventDefault());
 doneBar.firstChild.addEventListener('click',()=>{const el=document.activeElement;if(el){el.dispatchEvent(new Event('change',{bubbles:true}));el.blur()}doneBar.hidden=true});
 window.visualViewport?.addEventListener('resize',placeBar);
 // growing text boxes
-function grow(t){if(!t)return;t.style.height='auto';const max=Math.max(120,(window.visualViewport?.height||innerHeight)-190);t.style.height=Math.min(t.scrollHeight+2,max)+'px';t.style.overflowY=t.scrollHeight+2>max?'auto':'hidden'}
-document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('textarea.grow'))grow(e.target)});
+function grow(t){if(!t)return;t.style.height='auto';const max=Math.max(90,(window.visualViewport?.height||innerHeight)-(t.id==='cmpText'?250:190));t.style.height=Math.min(t.scrollHeight+2,max)+'px';t.style.overflowY=t.scrollHeight+2>max?'auto':'hidden'}
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('textarea.grow')){grow(e.target);if(e.target.id==='cmpText')placeCmp()}});
 // full-width writing box for a new task
 const cmp=document.createElement('div');cmp.id='cmp';cmp.hidden=true;
 cmp.innerHTML='<div class="cmphead">New task in <b></b></div><textarea id="cmpText" class="grow" rows="1" enterkeyhint="done" placeholder="Type the task, or hold the blue mic and say it"></textarea><div class="cmprow"><button type="button" class="btn ghost" id="cmpCancel">Cancel</button><button type="button" class="btn" id="cmpAdd">Add</button></div>';
 document.body.appendChild(cmp);let cmpArea=null;
-function placeCmp(){if(cmp.hidden)return;const vv=window.visualViewport;const l=vv?vv.offsetLeft:0,t=vv?vv.offsetTop:0,w=vv?vv.width:innerWidth;
- cmp.style.left=(l+10)+'px';cmp.style.top=(t+10)+'px';cmp.style.width=(w-20)+'px';grow($('#cmpText'))}
+// sits just above the keyboard (and its Done bar), growing upward as the text gets longer
+function placeCmp(){if(cmp.hidden)return;const vv=window.visualViewport;const l=vv?vv.offsetLeft:0,t=vv?vv.offsetTop:0,w=vv?vv.width:innerWidth,h=vv?vv.height:innerHeight;
+ cmp.style.left=(l+10)+'px';cmp.style.width=(w-20)+'px';grow($('#cmpText'));const bar=doneBar.hidden?0:doneBar.offsetHeight;
+ cmp.style.top=Math.max(t+10,t+h-bar-cmp.offsetHeight-10)+'px';placeMic()}
 function openCmp(aid){const a=areaOf(aid);if(!a)return;cmpArea=aid;cmp.style.setProperty('--c',a.color);cmp.querySelector('b').textContent=a.name;
  cmp.hidden=false;const ta=$('#cmpText');ta.focus();dictBox=ta;placeCmp();setTimeout(placeCmp,350)}
-function closeCmp(){cmp.hidden=true;$('#cmpText').value='';cmpArea=null;if(dictBox===$('#cmpText'))dictBox=null;$('#cmpText').blur()}
+function closeCmp(){cmp.hidden=true;setTimeout(placeMic,0);$('#cmpText').value='';cmpArea=null;if(dictBox===$('#cmpText'))dictBox=null;$('#cmpText').blur()}
 function addFromCmp(){const v=$('#cmpText').value.replace(/\s+/g,' ').trim();if(!v){$('#cmpText').focus();return}const aid=cmpArea;
  state.tasks.push({id:uid(),area:aid,name:v,days:1,weekends:true,start:null,due:null,created:iso(today)});open[aid]=true;closeCmp();commit()}
 $('#cmpAdd').addEventListener('click',addFromCmp);$('#cmpCancel').addEventListener('click',closeCmp);
@@ -368,7 +370,7 @@ document.body.appendChild(mic);
 const toast=document.createElement('div');toast.id='toast';toast.hidden=true;document.body.appendChild(toast);
 let toastT=0;function say(m,ms=3500){toast.textContent=m;toast.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>toast.hidden=true,ms)}
 function placeMic(){const vv=window.visualViewport;if(!vv)return;const bar=doneBar.hidden?0:doneBar.offsetHeight;
- const top=vv.offsetTop+vv.height-bar-mic.offsetHeight-18;mic.style.top=top+'px';mic.style.left=(vv.offsetLeft+vv.width-mic.offsetWidth-18)+'px';
+ let top=vv.offsetTop+vv.height-bar-mic.offsetHeight-18;if(!cmp.hidden)top=Math.max(vv.offsetTop+10,cmp.getBoundingClientRect().top-mic.offsetHeight-12);mic.style.top=top+'px';mic.style.left=(vv.offsetLeft+vv.width-mic.offsetWidth-18)+'px';
  toast.style.top=(top-56)+'px';toast.style.left=(vv.offsetLeft+16)+'px';toast.style.width=(vv.width-32)+'px'}
 window.addEventListener('resize',placeMic);setTimeout(placeMic,0);
 let dictBox=null,dictBase='',talking=false,rec=null;
@@ -377,7 +379,7 @@ const native=()=>window.webkit?.messageHandlers?.dictate;
 window.__dictOn=()=>{mic.classList.add('on')};
 window.__dictOff=()=>{mic.classList.remove('on');talking=false;dictBox&&dictBox.classList.remove('hearing')};
 window.__dictErr=m=>{window.__dictOff();say(m,6000)};
-window.__dictText=(t)=>{if(!dictBox)return;dictBox.value=(dictBase?dictBase+' ':'')+t;grow(dictBox)};
+window.__dictText=(t)=>{if(!dictBox)return;dictBox.value=(dictBase?dictBase+' ':'')+t;grow(dictBox);if(dictBox.id==='cmpText')placeCmp()};
 function startTalk(){
  if(!dictBox||!dictBox.isConnected||!dictBox.offsetParent){say('Tap the “Add a task…” box in a project first, then hold the blue button.');return}
  toast.hidden=true;dictBase=dictBox.value.trim();talking=true;dictBox.classList.add('hearing');dictBox.scrollIntoView({block:'nearest'});navigator.vibrate?.(15);
