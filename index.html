@@ -30,6 +30,7 @@ h1{font-size:clamp(26px,3.6vw,38px);line-height:1.05;letter-spacing:-.02em;margi
 .area{border-radius:12px;margin-bottom:10px;overflow:hidden;border:1px solid var(--line);transition:box-shadow .15s,transform .15s}
 .area.target{transform:scale(1.02);box-shadow:0 0 0 4px var(--c),0 10px 24px color-mix(in srgb,var(--c) 40%,transparent)}
 .ahead{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;color:#fff;font-weight:800;font-size:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 85%,#fff),var(--c));box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+#kbdone{position:fixed;left:0;z-index:1000;display:flex;justify-content:flex-end;padding:6px 12px;background:#d1d4da;border-top:1px solid #b5b9c1}#kbdone[hidden]{display:none}#kbdone button{font:700 17px system-ui,sans-serif;color:#0a64d8;background:none;border:0;padding:6px 10px}
 .ahead{touch-action:none;cursor:grab}.area.lift{position:relative;z-index:5;scale:1.02;box-shadow:0 14px 30px rgba(0,0,0,.28);transition:scale .15s,box-shadow .15s}.area.lift .ahead{cursor:grabbing}
 .ahead .chev{transition:transform .2s;font-size:12px}.area.open .chev{transform:rotate(90deg)}
 .phead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 12px}
@@ -151,7 +152,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <h3 id="dtitle" style="margin:0 0 4px;font-size:18px"></h3>
  <label for="dname">Task</label><input id="dname">
  <label for="dstart">Start</label><input id="dstart" type="date">
- <label for="ddays">Days of work</label><input id="ddays" type="number" min="1" max="120">
+ <label for="ddays">Days of work</label><input id="ddays" class="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">
  <label for="ddue">Must be done by</label><input id="ddue" type="date">
  <label class="chk"><input type="checkbox" id="dwk"> Work on weekends</label>
  <p id="dend" class="hint" style="margin-top:10px"></p>
@@ -197,7 +198,7 @@ function renderList(){
   return `<div class="area ${open[a.id]!==false?'open':''}" style="--c:${esc(a.color)}" data-a="${esc(a.id)}">
    <div class="ahead"><div class="atop"><span class="chev">▶</span><span>${esc(a.name)}</span></div><div class="abot"><span class="cnt">${todo.length} to plan · ${all.length-todo.length} on chart</span><button class="aarch" type="button" title="Archive this whole project">Archive</button></div></div>
    <div class="abody">${todo.length?'':'<p class="none">Nothing waiting here. Drag a bar back onto this colour to un-plan it.</p>'}${todo.map(t=>`<div class="chip" data-t="${esc(t.id)}"><span class="grip"></span><span class="nm">${esc(t.name)}</span><button class="x" title="Archive task" aria-label="Archive task">×</button>
-     <span class="ctl"><span class="days"><input type="number" min="1" max="120" value="${Number(t.days)||1}" aria-label="Days of work"><span>days</span></span><button class="wk ${t.weekends?'on':''}" type="button">${t.weekends?'Works weekends':'Weekends off'}</button></span></div>`).join('')}
+     <span class="ctl"><span class="days"><input class="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="${Number(t.days)||1}" aria-label="Days of work"><span>days</span></span><button class="wk ${t.weekends?'on':''}" type="button">${t.weekends?'Works weekends':'Weekends off'}</button></span></div>`).join('')}
     <form class="add"><input placeholder="Add a task…" aria-label="New task in ${esc(a.name)}"><button class="btn">Add</button></form></div></div>`}).join('');
 }
 function renderTL(){
@@ -283,11 +284,12 @@ $('#list').addEventListener('click',e=>{
 });
 $('#list').addEventListener('change',e=>{if(e.target.matches('.days input')){const t=state.tasks.find(x=>x.id===e.target.closest('.chip').dataset.t);t.days=Math.min(120,Math.max(1,parseInt(e.target.value)||1));commit()}});
 $('#list').addEventListener('submit',e=>{e.preventDefault();const aid=e.target.closest('.area').dataset.a,inp=e.target.querySelector('input'),v=inp.value.trim();if(!v)return;
- state.tasks.push({id:uid(),area:aid,name:v,days:3,weekends:true,start:null,due:null,created:iso(today)});commit();
+ state.tasks.push({id:uid(),area:aid,name:v,days:1,weekends:true,start:null,due:null,created:iso(today)});commit();
  document.querySelector(`.area[data-a="${CSS.escape(aid)}"] .add input`)?.focus()});
 $('#addArea').onclick=()=>{if($('#newArea'))return;const n=document.createElement('form');n.className='add';n.id='newArea';n.style.marginBottom='10px';n.innerHTML='<input placeholder="New project name" aria-label="New project name"><button class="btn">Add</button><button class="btn ghost" type="button" id="cancelArea">Cancel</button>';
  $('#list').prepend(n);const i=n.querySelector('input');i.focus();n.querySelector('#cancelArea').onclick=()=>n.remove();n.onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();const v=i.value.trim();if(v){state.areas.push({id:uid(),name:v,color:COLORS[state.areas.length%COLORS.length]});commit()}else render()}};
-$('#toToday').onclick=()=>{$('#tl').scrollTo({left:Math.max(0,(dIdx(iso(today))-2)*DAYW),behavior:'smooth'})};
+let landed=false;function goToday(smooth){const tl=$('#tl');const x=Math.max(0,(dIdx(iso(today))-2)*DAYW);if(smooth)tl.scrollTo({left:x,behavior:'smooth'});else tl.scrollLeft=x}
+$('#toToday').onclick=()=>goToday(true);
 
 // one drag engine for chips and bars
 let D=null;
@@ -316,6 +318,19 @@ function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;
  else if(ar){d0.t.start=null;d0.t.area=ar.dataset.a;open[ar.dataset.a]=true;commit()}
  else render()}
 document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+// number boxes: caret goes after the number, and a Done bar sits above the phone keypad
+const doneBar=document.createElement('div');doneBar.id='kbdone';doneBar.hidden=true;doneBar.innerHTML='<button type="button">Done</button>';document.body.appendChild(doneBar);
+function placeBar(){const vv=window.visualViewport;if(!vv||doneBar.hidden)return;doneBar.style.top=(vv.offsetTop+vv.height-doneBar.offsetHeight)+'px';doneBar.style.left=vv.offsetLeft+'px';doneBar.style.width=vv.width+'px'}
+document.addEventListener('focusin',e=>{const el=e.target;if(!el.matches||!el.matches('input.num'))return;
+ const end=()=>{try{const n=el.value.length;el.setSelectionRange(n,n)}catch(_){}};end();setTimeout(end,0);setTimeout(end,80);
+ if(matchMedia('(pointer:coarse)').matches){doneBar.hidden=false;placeBar();setTimeout(placeBar,300)}});
+document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('input.num'))setTimeout(()=>{if(!document.activeElement?.matches?.('input.num'))doneBar.hidden=true},50)});
+doneBar.addEventListener('pointerdown',e=>e.preventDefault());
+doneBar.firstChild.addEventListener('click',()=>{const el=document.activeElement;if(el){el.dispatchEvent(new Event('change',{bubbles:true}));el.blur()}doneBar.hidden=true});
+window.visualViewport?.addEventListener('resize',placeBar);window.visualViewport?.addEventListener('scroll',placeBar);
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('input.num')){const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('input.num')){e.preventDefault();e.target.blur()}});
+
 // drag a project's coloured bar up or down to reorder the projects
 let P=null,noClick=false;
 $('#list').addEventListener('pointerdown',e=>{const h=e.target.closest('.ahead');if(!h||e.target.closest('button')||e.button>0)return;
@@ -368,7 +383,7 @@ $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)re
  cur=null});
 
 // data
-render();setTimeout(()=>$('#toToday').click(),60);
+render();setTimeout(()=>goToday(),60);
 setInterval(()=>{const n=new Date();n.setHours(0,0,0,0);if(+n!==+today)location.reload()},60000);
 const timer=setTimeout(()=>status('Can’t reach your saved plan yet'),12000);
 const {initializeApp}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js');
@@ -403,7 +418,7 @@ onAuthStateChanged(auth,user=>{
   const d=s.data();
   if(busy||saving||s.metadata.hasPendingWrites){return}
   if(d&&Array.isArray(d.areas)&&(d.rev??0)>=(state.rev??-1)){const c=JSON.parse(JSON.stringify(d));
-   state={areas:c.areas,tasks:Array.isArray(c.tasks)?c.tasks:[],rev:c.rev??0};render();rollOver()}
+   state={areas:c.areas,tasks:Array.isArray(c.tasks)?c.tasks:[],rev:c.rev??0};render();rollOver();if(!landed){landed=true;requestAnimationFrame(()=>requestAnimationFrame(goToday))}}
   status(s.metadata.fromCache?'Offline: changes will sync':'Saved')},e=>{clearTimeout(timer);status('Could not load ('+(e.code||'error')+')')});
 });
 }
