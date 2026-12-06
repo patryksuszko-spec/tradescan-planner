@@ -60,6 +60,15 @@ body.viewonly .wk, body.viewonly .days input{pointer-events:none}
 dialog textarea{font-size:16px;padding:8px 10px;border-radius:10px}
 .cmprow{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 input.opencmp{cursor:text}
+.area.inbox{border:2px dashed #8a94a3}.area.inbox .ahead{cursor:pointer}
+#asheet{position:fixed;z-index:1002;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+#asheet[hidden]{display:none}.ashead{display:flex;align-items:center;gap:8px;font-size:17px}
+.asreply{margin:10px 0;font-size:16px;line-height:1.4;min-height:44px}
+#asText{width:100%;font:16px Figtree,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:none;box-sizing:border-box}
+.asrow{display:flex;gap:8px;margin-top:10px}#asTalk{flex:1;font-size:17px;padding:16px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#asTalk.on{background:linear-gradient(180deg,#ff6b5e,#e5352b);box-shadow:0 2px 0 #a3241c,0 0 0 8px rgba(229,53,43,.22)}
+#asVoice{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}#asVoice select{width:100%;font:16px Figtree,sans-serif;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#asVoice .chk{display:flex;gap:8px;align-items:center;margin-top:8px}
 #mic[hidden]{display:none!important}
 #mic{position:fixed;z-index:999;width:64px;height:64px;border-radius:50%;border:0;color:#fff;display:grid;place-items:center;background:linear-gradient(180deg,#4b93f0,#1a73e8);box-shadow:0 4px 0 #0f4fa8,0 10px 24px rgba(26,115,232,.45);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
 #mic.on{background:linear-gradient(180deg,#ff6b5e,#e5352b);box-shadow:0 4px 0 #a3241c,0 0 0 10px rgba(229,53,43,.25);animation:micpulse 1s ease-in-out infinite}
@@ -249,12 +258,12 @@ function save(){if(!docRef){status('Not saved in this view');return}
 
 function renderList(){
  const L=$('#list');
- const live=state.areas.filter(a=>!a.archived);
+ const live=state.areas.filter(a=>!a.archived&&(!a.inbox||state.tasks.some(t=>t.area===a.id&&!t.status&&!t.start))).sort((x,y)=>(y.inbox?1:0)-(x.inbox?1:0));
  if(!live.length){L.innerHTML='<p class="none">No projects yet. Add one with + New project.</p>';return}
  L.innerHTML=live.map(a=>{
   const all=state.tasks.filter(t=>t.area===a.id&&!t.status),todo=all.filter(t=>!t.start);
-  return `<div class="area ${open[a.id]!==false?'open':''}" style="--c:${esc(a.color)}" data-a="${esc(a.id)}">
-   <div class="ahead"><div class="atop"><span class="chev">▶</span><span>${esc(a.name)}</span></div><div class="abot"><span class="cnt">${todo.length} to plan · ${all.length-todo.length} on chart</span><button class="aarch" type="button" title="Archive this whole project">Archive</button></div></div>
+  return `<div class="area ${open[a.id]!==false?'open':''} ${a.inbox?'inbox':''}" style="--c:${esc(a.color)}" data-a="${esc(a.id)}">
+   <div class="ahead"><div class="atop"><span class="chev">▶</span><span>${esc(a.name)}</span></div><div class="abot"><span class="cnt">${todo.length} to plan · ${all.length-todo.length} on chart</span>${a.inbox?'<span class="cnt">Drag each one into its project</span>':'<button class="aarch" type="button" title="Archive this whole project">Archive</button>'}</div></div>
    <div class="abody">${todo.length?'':'<p class="none">Nothing waiting here. Drag a bar back onto this colour to un-plan it.</p>'}${todo.map(t=>`<div class="chip" data-t="${esc(t.id)}"><span class="grip"></span><span class="nm">${esc(t.name)}</span><button class="x" title="Archive task" aria-label="Archive task">×</button>
      <span class="ctl"><span class="days"><input class="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="${Number(t.days)||1}" aria-label="Days of work"><span>days</span></span><button class="wk ${t.weekends?'on':''}" type="button">${t.weekends?'Works weekends':'Weekends off'}</button></span></div>`).join('')}
     <form class="add"><input readonly class="opencmp" placeholder="Add a task…" aria-label="New task in ${esc(a.name)}"><button class="btn">Add</button></form></div></div>`}).join('');
@@ -442,6 +451,197 @@ function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;cl
  else render()}
 document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.chip, .bar, .blab'))e.preventDefault()});
+// ===================== TS3D voice assistant =====================
+// Self-contained: it only talks to the planner through HOST below, so the same
+// assistant can be dropped into another app (e.g. TradeScan3D) with a new HOST.
+const HOST={
+ areas:()=>state.areas.filter(a=>!a.archived),
+ tasks:()=>state.tasks.filter(t=>!t.status&&!(areaOf(t.area).archived)),
+ inbox:()=>inboxArea(),
+ addTask:(areaId,name)=>{const t={id:uid(),area:areaId,name,days:1,weekends:true,start:null,due:null,created:iso(today)};state.tasks.push(t);open[areaId]=true;return t},
+ addArea:name=>{const used=state.areas.map(a=>a.color),pal=['#1a73e8','#7c4dff','#e5352b','#0f9d58','#f29900','#00897b','#d81b60','#5e35b1','#f4511e','#3949ab'];
+  const a={id:uid(),name,color:pal.find(c=>!used.includes(c))||pal[state.areas.length%pal.length]};state.areas.push(a);open[a.id]=true;return a},
+ areaName:id=>areaOf(id).name,
+ today:()=>new Date(today),
+ iso, parse, span:(t)=>span(t), dayDate:i=>addD(day0,i),
+ save:()=>commit(),
+ canEdit:()=>!viewOnly,
+ goToday:()=>goToday(true)
+};
+function inboxArea(){let a=state.areas.find(x=>x.inbox);if(!a){a={id:'new',name:'Unassigned',color:'#5f6b7a',inbox:true};state.areas.unshift(a)}else if(a.archived)a.archived=false;return a}
+
+const Assistant=(H=>{
+ const STOP=new Set('the a an my that this task tasks job item thing one please for of to on in at with up can you could would just'.split(' '));
+ const NUM={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,twenty:20,thirty:30,a:1,an:1};
+ const DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+ const MON=['january','february','march','april','may','june','july','august','september','october','november','december'];
+ const ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth','fourteenth','fifteenth','sixteenth','seventeenth','eighteenth','nineteenth','twentieth','twenty-first','twenty-second','twenty-third','twenty-fourth','twenty-fifth','twenty-sixth','twenty-seventh','twenty-eighth','twenty-ninth','thirtieth','thirty-first'];
+ const words=s=>String(s).toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]+/g,' ').split(/\s+/).filter(Boolean);
+ const key=s=>words(s).filter(w=>!STOP.has(w)).map(w=>w.replace(/'s$/,'').replace(/(ing|ed|es|s)$/,'')).filter(Boolean);
+ function score(q,name){const a=key(q),b=key(name);if(!a.length||!b.length)return 0;let hit=0;
+  for(const w of a)if(b.some(x=>x===w||(w.length>=4&&(x.startsWith(w)||w.startsWith(x)))))hit++;
+  return hit/a.length*0.75+hit/b.length*0.25}
+ function findTask(q){let best=null,bs=0;for(const t of H.tasks()){const s=score(q,t.name);if(s>bs){bs=s;best=t}}return bs>=0.5?best:null}
+ function findArea(q){const w=words(q).join(' ');if(/^(new|inbox|unassigned|the new list|new list|new ones?)$/.test(w))return H.inbox();
+  let best=null,bs=0;for(const a of H.areas()){const s=score(q,a.name);if(s>bs){bs=s;best=a}}return bs>=0.6?best:null}
+ const say1=t=>{t=String(t).replace(/[.!?\s]+$/,'');return t.length>60?t.slice(0,57).replace(/[\s,;:]+\S*$/,''):t};
+ function when(s){s=words(s).join(' ').replace(/\b(on|the|of|this|coming)\b/g,' ').replace(/\s+/g,' ').trim();const T=H.today();
+  if(/^(today|now|tonight)$/.test(s))return T;
+  if(/^tomorrow$/.test(s))return addD(T,1);
+  if(/^day after tomorrow$/.test(s))return addD(T,2);
+  let m=s.match(/^in (\w+) (day|days|week|weeks)$/);if(m){const n=+m[1]||NUM[m[1]];if(n)return addD(T,/week/.test(m[2])?n*7:n)}
+  m=s.match(/^(next )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/);
+  if(m){let d=(DAYS.indexOf(m[2])-T.getDay()+7)%7;if(d===0||m[1])d+=d===0?7:(m[1]&&d<7?0:0);return addD(T,d)}
+  m=s.match(/^(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec) (\d{1,2})(st|nd|rd|th)?$/)||s.match(/^(\d{1,2})(st|nd|rd|th)? (january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)$/);
+  if(m){const mn=isNaN(+m[1])?m[1]:m[3],dn=+(isNaN(+m[1])?m[2]:m[1]);const mi=MON.findIndex(x=>x.startsWith(mn.slice(0,3)));
+   let d=new Date(T.getFullYear(),mi,dn);if(d<addD(T,-30))d=new Date(T.getFullYear()+1,mi,dn);return d}
+  m=s.match(/^(\d{1,2})(st|nd|rd|th)?$/)||s.match(/^(\w+)$/);if(m){const n=+m[1]||ORD.indexOf(m[1]);if(n>0&&n<32){let d=new Date(T.getFullYear(),T.getMonth(),n);if(d<T)d=new Date(T.getFullYear(),T.getMonth()+1,n);return d}}
+  return null}
+ const spoken=d=>{const T=H.today(),n=Math.round((d-T)/864e5);if(n===0)return'today';if(n===1)return'tomorrow';
+  return DAYS[d.getDay()][0].toUpperCase()+DAYS[d.getDay()].slice(1)+', '+MON[d.getMonth()][0].toUpperCase()+MON[d.getMonth()].slice(1)+' '+ORD[d.getDate()]};
+ const num=s=>{s=String(s).trim().toLowerCase();return +s||NUM[s]||null};
+ function onDay(d){const i=Math.round((d-H.dayDate(0))/864e5);return H.tasks().filter(t=>{if(!t.start)return false;const [s,e]=H.span(t);return s<=i&&i<=e})}
+ const VERB='add|create|put|new|mark|finish|finished|complete|prompt|unprompt|move|start|schedule|plan|set|make|change|what|whats|read|show|go|remove|unplan|take|archive|list';
+ function split(text){return text.replace(/[’]/g,"'").split(new RegExp(`\\s*(?:[.;!?]+|\\band then\\b|\\bthen\\b|\\balso\\b|\\bafter that\\b|,?\\s+and\\s+(?=(?:${VERB})\\b))\\s*`,'i')).map(s=>s&&s.trim()).filter(Boolean)}
+
+ function one(c){
+  const s=c.replace(/^(?:hey |ok |okay |please |can you |could you |i want you to |i need you to |i'd like you to )+/i,'').replace(/\s*please$/i,'').trim();let m;
+  if(/^(?:what can you do|help)\b/i.test(s))return 'You can say: add a task, mark something finished, prompt a task, move a task to a day, make a task three days, or ask what is on today.';
+  if(/^(?:go to|show|jump to) today$/i.test(s)){H.goToday();return 'Here is today.'}
+  if((m=s.match(/^(?:what(?:'s| is)|whats|read(?: me)?|tell me|list)\s*(?:on|going on|planned|my plan|the plan|the chart)?\s*(?:for|on)?\s*(today|tomorrow|this week|.*)?$/i))&&/what|read|tell|list/i.test(s)){
+   const w=(m[1]||'today').trim()||'today';
+   if(/week/.test(w)){const T=H.today(),out=[];for(let k=0;k<7;k++){const d=addD(T,k),l=onDay(d);if(l.length)out.push(spoken(d)+': '+l.map(t=>say1(t.name)).join('; '))}
+    return out.length?out.join('. ')+'.':'Nothing is on the chart this week.'}
+   const d=when(w)||H.today(),l=onDay(d),n=H.inbox&&H.tasks().filter(t=>areaOf(t.area).inbox).length;
+   return (l.length?`${l.length} ${l.length===1?'task':'tasks'} ${spoken(d)}: `+l.map(t=>say1(t.name)).join('; ')+'.':`Nothing is on the chart ${spoken(d)}.`)+(n&&d-H.today()===0?` And ${n} new ${n===1?'task is':'tasks are'} waiting in Unassigned.`:'')}
+  if(!H.canEdit())return 'This plan is view only, so I can only read it to you.';
+  if((m=s.match(/^(?:add|create|new|make|start)\s+(?:a\s+)?(?:new\s+)?project\s+(?:called\s+|named\s+)?(.+)$/i))){const a=H.addArea(cap(m[1]));H.save();return `New project ${a.name} is set up.`}
+  if(/^(?:add|create|put|new task|remind me to|i need to|note down|note)\b/i.test(s)){
+   const body=s.replace(/^(?:add|create|put|new task|remind me to|i need to|note down|note)\s+(?:a\s+)?(?:new\s+)?(?:task\s+)?(?:called\s+|named\s+|saying\s+)?/i,'');
+   let name=body,area=null;const mm=body.match(/^(.+)\s+(?:to|in|into|under|on)\s+(?:the\s+|my\s+)?(.+?)(?:\s+(?:project|list|category))?$/i);
+   if(mm){const a=findArea(mm[2]);if(a){area=a;name=mm[1]}}
+   name=cap(name.trim().replace(/[.!?]+$/,''));if(!name)return 'What should the task say?';
+   const a=area||H.inbox();H.addTask(a.id,name);H.save();
+   return a.inbox?`Added ${say1(name)} to Unassigned. Drag it into its project when you're ready.`:`Added ${say1(name)} to ${a.name}.`}
+  if((m=s.match(/^(?:un-?prompt|unprompted)\s+(.+)$/i))||(m=s.match(/^(?:mark\s+)?(.+?)\s+(?:as\s+)?not prompted$/i))){const t=findTask(m[1]);if(!t)return notFound(m[1]);delete t.prompted;H.save();return `${say1(t.name)} is no longer marked prompted.`}
+  if((m=s.match(/^(?:prompt|prompted)\s+(.+)$/i))||(m=s.match(/^(?:mark\s+)?(.+?)\s+(?:as\s+)?prompted$/i))){const t=findTask(m[1]);if(!t)return notFound(m[1]);if(!t.start)return `${say1(t.name)} isn't on the chart yet. Put it on a day first.`;t.prompted=true;H.save();return `${say1(t.name)} is marked prompted.`}
+  if((m=s.match(/^(?:mark\s+|set\s+)?(.+?)\s+(?:as\s+)?(?:finished|done|complete|completed)$/i))||(m=s.match(/^(?:finish|finished|complete|completed|i finished|i've finished|i'm done with|done with)\s+(.+)$/i))){
+   const t=findTask(m[1]);if(!t)return notFound(m[1]);t.status='done';delete t.prompted;t.finished=H.iso(H.today());H.save();return `Nice. ${say1(t.name)} is finished.`}
+  if((m=s.match(/^(?:take|remove|move|put)\s+(.+?)\s+(?:off|out of)\s+the\s+chart$/i))||(m=s.match(/^(?:unplan|un-plan)\s+(.+)$/i))){const t=findTask(m[1]);if(!t)return notFound(m[1]);t.start=null;H.save();return `${say1(t.name)} is back in the list.`}
+  if((m=s.match(/^(?:move|start|schedule|plan|put|set|push)\s+(.+?)\s+(?:to|on|for|till|until)\s+(.+)$/i))){
+   const d=when(m[2]);const t=findTask(m[1]);
+   if(!d){const a=findArea(m[2]);if(a&&t){t.area=a.id;t.start=null;open[a.id]=true;H.save();return `Moved ${say1(t.name)} into ${a.name}.`}return `I didn't catch the day. Try "move ${say1(m[1])} to Tuesday".`}
+   if(!t)return notFound(m[1]);t.start=H.iso(d);H.save();return `${say1(t.name)} starts ${spoken(d)}.`}
+  if((m=s.match(/^(?:make|set|change)\s+(.+?)\s+(?:to\s+)?(\w+)\s+days?(?:\s+long)?$/i))||(m=s.match(/^(.+?)\s+(?:takes|will take|needs)\s+(\w+)\s+days?$/i))){
+   const n=num(m[2]);const t=findTask(m[1]);if(!t)return notFound(m[1]);if(!n||n>365)return 'How many days?';t.days=n;H.save();return `${say1(t.name)} is now ${n} ${n===1?'day':'days'}.`}
+  if((m=s.match(/^(?:archive|delete|remove)\s+(.+)$/i))){const t=findTask(m[1]);if(!t)return notFound(m[1]);t.status='archived';t.archivedOn=H.iso(H.today());H.save();return `${say1(t.name)} is archived. You can bring it back from Archived tasks.`}
+  return null}
+ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+ const notFound=q=>`I couldn't find a task like "${say1(q)}".`;
+ function handle(text){text=String(text||'').trim();if(!text)return'';const out=[];
+  for(const c of split(text)){const r=one(c);out.push(r??`Sorry, I didn't get "${say1(c)}". Say "help" to hear what I can do.`)}
+  return out.join(' ').replace(/(^|[.!?]\s+)([a-z])/g,(m,p,c)=>p+c.toUpperCase()).replace(/([.!?])\.+/g,'$1')}
+ return {handle}})(HOST);
+window.TS3DAssistant=Assistant;
+
+// ---------- voices: natural (Kokoro, runs on the device) or the phone's own ----------
+const KVOICES=[['af_heart','Heart · woman, US'],['af_bella','Bella · woman, US'],['af_nicole','Nicole · woman, US, soft'],['af_sarah','Sarah · woman, US'],['am_michael','Michael · man, US'],['am_adam','Adam · man, US'],['am_fenrir','Fenrir · man, US'],['am_puck','Puck · man, US'],['bf_emma','Emma · woman, British'],['bm_george','George · man, British'],['bm_fable','Fable · man, British']];
+const VPREF=(()=>{let p={on:true,voice:'af_heart'};try{Object.assign(p,JSON.parse(localStorage.getItem('tsVoice')||'{}'))}catch(_){}return p})();
+const saveVP=()=>{try{localStorage.setItem('tsVoice',JSON.stringify(VPREF))}catch(_){}};
+const KK={ready:null,sess:null,lex:null,vocab:null,voices:{},ctx:null,src:null,progress:''};
+const KURL={ort:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/',model:'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/onnx/model_quantized.onnx',voice:v=>`https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/${v}.bin`,lex:['https://cdn.jsdelivr.net/gh/hexgrad/misaki@fba1236595f2d2bf21d414ba6e57d25256afada3/misaki/data/us_silver.json','https://cdn.jsdelivr.net/gh/hexgrad/misaki@fba1236595f2d2bf21d414ba6e57d25256afada3/misaki/data/us_gold.json']};
+async function cacheFetch(url,onp){let c=null;try{c=await caches.open('ts3d-voice-v1');const hit=await c.match(url);if(hit)return new Uint8Array(await hit.arrayBuffer())}catch(_){c=null}
+ const r=await fetch(url);if(!r.ok)throw new Error('download failed '+r.status);const total=+r.headers.get('content-length')||0;const rd=r.body.getReader();const parts=[];let got=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(got,total)}
+ const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+ try{c&&await c.put(url,new Response(buf))}catch(_){}return buf}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('could not load '+src));document.head.appendChild(s)})}
+function kokoroReady(){if(KK.ready)return KK.ready;KK.ready=(async()=>{
+  if(!window.ort)await loadScript(KURL.ort+'ort.wasm.min.js');ort.env.wasm.wasmPaths=KURL.ort;ort.env.wasm.numThreads=1;
+  const td=new TextDecoder();
+  const [model,...lex]=await Promise.all([cacheFetch(KURL.model,(g,t)=>{KK.progress=t?Math.round(g/t*100)+'%':Math.round(g/1e6)+' MB';voiceStatus()}),...KURL.lex.map(u=>cacheFetch(u).then(b=>JSON.parse(td.decode(b))))]);
+  KK.lex=new Map();for(const L of lex)for(const [k,v] of Object.entries(L)){const p=typeof v==='string'?v:(v&&(v.DEFAULT||Object.values(v).find(x=>typeof x==='string')));if(p)KK.lex.set(k,p)}
+  KK.sess=await ort.InferenceSession.create(model,{executionProviders:['wasm']});KK.progress='';voiceStatus();return true})();
+ KK.ready.catch(()=>{KK.ready=null});return KK.ready}
+async function kVoice(v){if(!KK.voices[v]){const b=await cacheFetch(KURL.voice(v));KK.voices[v]=new Float32Array(b.buffer,b.byteOffset,b.byteLength/4)}return KK.voices[v]}
+// spoken English -> Kokoro phonemes, from the open misaki word list (no eSpeak)
+const ONES=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+function nWords(n){n=Math.floor(n);if(n<20)return ONES[n];if(n<100)return TENS[Math.floor(n/10)]+(n%10?' '+ONES[n%10]:'');if(n<1000)return ONES[Math.floor(n/100)]+' hundred'+(n%100?' '+nWords(n%100):'');
+ if(n<1e6)return nWords(n/1000)+' thousand'+(n%1000?' '+nWords(n%1000):'');return nWords(n/1e6)+' million'+(n%1e6?' '+nWords(n%1e6):'')}
+function lexWord(w){const L=KK.lex,lo=w.toLowerCase();let p=L.get(w)??L.get(lo)??L.get(lo[0].toUpperCase()+lo.slice(1));if(p)return p;
+ const tryB=(b,add)=>{const q=L.get(b)??L.get(b[0]?.toUpperCase()+b.slice(1));return q?q+add:null};
+ let m;
+ if((m=lo.match(/^(.+)'s$/)))return lexWord(m[1])+(/[sʃʒʧʤz]$/.test(lexWord(m[1]))?'ᵻz':/[ptkfθ]$/.test(lexWord(m[1]))?'s':'z');
+ if((m=lo.match(/^(.+?)(ies)$/))&&(p=tryB(m[1]+'y','z')))return p;
+ if((m=lo.match(/^(.+?)(es)$/))&&(p=tryB(m[1],'ᵻz')))return p;
+ if((m=lo.match(/^(.+?)s$/))&&(p=L.get(m[1])))return p+(/[ptkfθ]$/.test(p)?'s':'z');
+ if((m=lo.match(/^(.+?)ed$/))&&(p=L.get(m[1])||L.get(m[1]+'e')))return p+(/[td]$/.test(p)?'ᵻd':/[pkfsʃʧθ]$/.test(p)?'t':'d');
+ if((m=lo.match(/^(.+?)ing$/))&&(p=L.get(m[1])||L.get(m[1]+'e')||L.get(m[1].slice(0,-1))))return p+'ɪŋ';
+ if((m=lo.match(/^(.+?)ly$/))&&(p=L.get(m[1])))return p+'li';
+ if((m=lo.match(/^(.+?)er$/))&&(p=L.get(m[1])||L.get(m[1]+'e')))return p+'əɹ';
+ if((m=lo.match(/^(re|un|pre)(.+)$/))&&(p=L.get(m[2])))return ({re:'ɹi',un:'ʌn',pre:'pɹi'})[m[1]]+p;
+ // unknown word: read it letter by letter
+ return [...lo].map(ch=>L.get(ch.toUpperCase())||L.get(ch)||'').join('')}
+function toPhonemes(text){text=String(text).replace(/&/g,' and ').replace(/%/g,' percent').replace(/(\d+)(st|nd|rd|th)\b/g,(_,n)=>ORDW(+n)).replace(/\d+(\.\d+)?/g,n=>nWords(+n)).replace(/[“”"()]/g,' ').replace(/\s*[-–]\s*/g,' ');
+ const toks=text.match(/[A-Za-z]+(?:['’][A-Za-z]+)*|[.,!?;:—…]/g)||[];let out='';
+ for(const t of toks){if(/^[.,!?;:—…]$/.test(t)){out=out.trimEnd()+t+' ';continue}out+=lexWord(t.replace('’',"'"))+' '}
+ return out.trim()}
+function ORDW(n){const o={1:'first',2:'second',3:'third',5:'fifth',8:'eighth',9:'ninth',12:'twelfth'};if(o[n])return o[n];if(n<20)return nWords(n)+'th';
+ if(n%10===0)return nWords(n).replace(/y$/,'ieth');return TENS[Math.floor(n/10)]+' '+ORDW(n%10)}
+const KVOCAB_MAP=new Map(Object.entries({";": 1, ":": 2, ",": 3, ".": 4, "!": 5, "?": 6, "—": 9, "…": 10, "\"": 11, "(": 12, ")": 13, "“": 14, "”": 15, " ": 16, "̃": 17, "ʣ": 18, "ʥ": 19, "ʦ": 20, "ʨ": 21, "ᵝ": 22, "ꭧ": 23, "A": 24, "I": 25, "O": 31, "Q": 33, "S": 35, "T": 36, "W": 39, "Y": 41, "ᵊ": 42, "a": 43, "b": 44, "c": 45, "d": 46, "e": 47, "f": 48, "h": 50, "i": 51, "j": 52, "k": 53, "l": 54, "m": 55, "n": 56, "o": 57, "p": 58, "q": 59, "r": 60, "s": 61, "t": 62, "u": 63, "v": 64, "w": 65, "x": 66, "y": 67, "z": 68, "ɑ": 69, "ɐ": 70, "ɒ": 71, "æ": 72, "β": 75, "ɔ": 76, "ɕ": 77, "ç": 78, "ɖ": 80, "ð": 81, "ʤ": 82, "ə": 83, "ɚ": 85, "ɛ": 86, "ɜ": 87, "ɟ": 90, "ɡ": 92, "ɥ": 99, "ɨ": 101, "ɪ": 102, "ʝ": 103, "ɯ": 110, "ɰ": 111, "ŋ": 112, "ɳ": 113, "ɲ": 114, "ɴ": 115, "ø": 116, "ɸ": 118, "θ": 119, "œ": 120, "ɹ": 123, "ɾ": 125, "ɻ": 126, "ʁ": 128, "ɽ": 129, "ʂ": 130, "ʃ": 131, "ʈ": 132, "ʧ": 133, "ʊ": 135, "ʋ": 136, "ʌ": 138, "ɣ": 139, "ɤ": 140, "χ": 142, "ʎ": 143, "ʒ": 147, "ʔ": 148, "ˈ": 156, "ˌ": 157, "ː": 158, "ʰ": 162, "ʲ": 164, "↓": 169, "→": 171, "↗": 172, "↘": 173, "ᵻ": 177}));
+async function kokoroSpeak(text,voice){await kokoroReady();const st=await kVoice(voice);
+ const ctx=KK.ctx||(KK.ctx=new (window.AudioContext||window.webkitAudioContext)());if(ctx.state==='suspended')await ctx.resume();
+ const sentences=String(text).match(/[^.!?]+[.!?]*/g)||[text];let at=ctx.currentTime+0.05;const myTurn=KK.turn=(KK.turn|0)+1;
+ for(const sn of sentences){if(KK.turn!==myTurn)return;const ph=toPhonemes(sn);const ids=[...ph].map(c=>KVOCAB_MAP.get(c)).filter(x=>x!=null).slice(0,500);if(!ids.length)continue;
+  const n=ids.length,feeds={};const names=KK.sess.inputNames;
+  feeds[names.find(x=>/id|token/i.test(x))]=new ort.Tensor('int64',BigInt64Array.from([0,...ids,0].map(BigInt)),[1,n+2]);
+  feeds[names.find(x=>/style/i.test(x))]=new ort.Tensor('float32',st.slice(n*256,n*256+256),[1,256]);
+  feeds[names.find(x=>/speed/i.test(x))]=new ort.Tensor('float32',Float32Array.from([1]),[1]);
+  const out=await KK.sess.run(feeds);const wav=out[KK.sess.outputNames[0]].data;if(KK.turn!==myTurn)return;
+  const b=ctx.createBuffer(1,wav.length,24000);b.copyToChannel(wav instanceof Float32Array?wav:Float32Array.from(wav),0);const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);
+  at=Math.max(at,ctx.currentTime+0.02);s.start(at);at+=b.duration+0.12;KK.src=s}}
+function phoneSpeak(text,vname){return new Promise(ok=>{if(!window.speechSynthesis)return ok();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);
+ const v=speechSynthesis.getVoices().find(x=>x.name===vname);if(v)u.voice=v;else u.lang='en-US';u.onend=u.onerror=()=>ok();speechSynthesis.speak(u)})}
+function stopSpeaking(){KK.turn=(KK.turn|0)+1;try{KK.src&&KK.src.stop()}catch(_){}try{speechSynthesis.cancel()}catch(_){}}
+async function speak(text){if(!VPREF.on||!text)return;stopSpeaking();
+ if(VPREF.voice.startsWith('phone:'))return phoneSpeak(text,VPREF.voice.slice(6));
+ try{await kokoroSpeak(text,VPREF.voice)}catch(e){console.warn(e);voiceStatus('The natural voice could not load ('+(e.message||e)+'). Using the phone voice for now.');phoneSpeak(text)}}
+function unlockAudio(){try{const ctx=KK.ctx||(KK.ctx=new (window.AudioContext||window.webkitAudioContext)());if(ctx.state==='suspended')ctx.resume();const b=ctx.createBuffer(1,1,24000),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start()}catch(_){}}
+
+// ---------- assistant panel ----------
+const asheet=document.createElement('div');asheet.id='asheet';asheet.hidden=true;
+asheet.innerHTML=`<div class="ashead"><b>🗣 Assistant</b><span style="flex:1"></span><button class="btn ghost" type="button" id="asSet">Voice</button><button class="btn ghost" type="button" id="asClose" aria-label="Close">✕</button></div>
+<p class="asreply" id="asReply">Hold the button and talk, then let go. Try “add call the supplier”, “what's on today”, or “mark the test drive finished”.</p>
+<textarea id="asText" class="grow" rows="1" placeholder="Or type here…"></textarea>
+<div class="asrow"><button class="btn" type="button" id="asTalk">🎙 Hold to talk</button><button class="btn ghost" type="button" id="asGo">Do it</button></div>
+<div id="asVoice" hidden><label class="chk"><input type="checkbox" id="asOn"> Talk back to me</label>
+<label for="asPick" style="display:block;font-size:13px;color:var(--mute);margin:10px 0 4px">Voice</label><select id="asPick"></select>
+<p class="hint" id="asVStat" style="margin:8px 0 0"></p><div class="asrow"><button class="btn ghost" type="button" id="asTest">▶ Play a sample</button></div></div>`;
+document.body.appendChild(asheet);
+const asBtn=document.createElement('button');asBtn.className='btn ghost';asBtn.id='asBtn';asBtn.type='button';asBtn.textContent='🗣 Assistant';
+$('#remBtn').before(asBtn);
+function voiceStatus(msg){const el=$('#asVStat');if(!el)return;if(msg){el.textContent=msg;return}
+ el.textContent=VPREF.voice.startsWith('phone:')?'Uses the voice built into this device.':KK.progress?'Downloading the natural voice… '+KK.progress+' (one time, about 90 MB, best on Wi-Fi)':KK.sess?'Natural voice ready. It runs on this device, nothing is sent anywhere.':'Natural voice: downloads once (about 90 MB), then works offline on this device.'}
+function fillPick(){const sel=$('#asPick');const ph=(window.speechSynthesis?.getVoices()||[]).filter(v=>/^en/i.test(v.lang));
+ sel.innerHTML='<optgroup label="Natural voices">'+KVOICES.map(([id,l])=>`<option value="${id}">${esc(l)}</option>`).join('')+'</optgroup>'+(ph.length?'<optgroup label="Phone voices">'+ph.map(v=>`<option value="phone:${esc(v.name)}">${esc(v.name)}</option>`).join('')+'</optgroup>':'<option value="phone:">Phone voice</option>');
+ sel.value=VPREF.voice;if(sel.value!==VPREF.voice)sel.value=KVOICES[0][0];$('#asOn').checked=VPREF.on;voiceStatus()}
+window.speechSynthesis&&speechSynthesis.addEventListener?.('voiceschanged',()=>{if(!asheet.hidden)fillPick()});
+let asOpen=false,asAuto=false;
+function openAs(){asheet.hidden=false;asOpen=true;fillPick();dictBox=$('#asText');if(!VPREF.voice.startsWith('phone:')&&VPREF.on)kokoroReady().catch(()=>{})}
+function closeAs(){asheet.hidden=true;asOpen=false;stopSpeaking();if(dictBox===$('#asText'))dictBox=null}
+asBtn.onclick=()=>asOpen?closeAs():openAs();$('#asClose').onclick=closeAs;
+$('#asSet').onclick=()=>{$('#asVoice').hidden=!$('#asVoice').hidden;fillPick()};
+$('#asOn').onchange=e=>{VPREF.on=e.target.checked;saveVP();if(!VPREF.on)stopSpeaking()};
+$('#asPick').onchange=e=>{VPREF.voice=e.target.value;saveVP();voiceStatus();if(!VPREF.voice.startsWith('phone:'))kokoroReady().catch(()=>{})};
+$('#asTest').onclick=()=>{unlockAudio();const n=(KVOICES.find(v=>v[0]===VPREF.voice)||[0,'your phone voice'])[1].split(' ·')[0];speak(`Hi boss, I'm ${n}. Tell me what to add, move or finish, and I'll keep your plan up to date.`)};
+async function runAs(){const ta=$('#asText'),q=ta.value.trim();if(!q)return;const r=Assistant.handle(q);$('#asReply').textContent=r;ta.value='';grow(ta);await speak(r)}
+$('#asGo').onclick=()=>{unlockAudio();runAs()};
+$('#asText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();unlockAudio();runAs()}});
+const asTalk=$('#asTalk');
+asTalk.addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();stopSpeaking();try{asTalk.setPointerCapture(e.pointerId)}catch(_){}dictBox=$('#asText');$('#asText').value='';asAuto=true;asTalk.classList.add('on');startTalk()});
+const asUp=()=>{asTalk.classList.remove('on');stopTalk()};asTalk.addEventListener('pointerup',asUp);asTalk.addEventListener('pointercancel',asUp);asTalk.addEventListener('contextmenu',e=>e.preventDefault());
+{const off=window.__dictOff;window.__dictOff=()=>{off();asTalk.classList.remove('on');if(asOpen&&asAuto){asAuto=false;setTimeout(runAs,250)}}}
+
 // number boxes: caret goes after the number, and a Done bar sits above the phone keypad
 const doneBar=document.createElement('div');doneBar.id='kbdone';doneBar.hidden=true;doneBar.innerHTML='<button type="button">Done</button>';document.body.appendChild(doneBar);
 function placeBar(){const vv=window.visualViewport;placeCmp();placeMic();if(!vv||doneBar.hidden)return;doneBar.style.top=(vv.offsetTop+vv.height-doneBar.offsetHeight)+'px';doneBar.style.left=vv.offsetLeft+'px';doneBar.style.width=vv.width+'px'}
@@ -513,7 +713,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.
 // drag a project's coloured bar up or down to reorder the projects
 let P=null,noClick=false;
 // drag a whole project: it lifts off as a floating card that follows your finger, the others slide out of the way, then it settles in place
-$('#list').addEventListener('pointerdown',e=>{const h=e.target.closest('.ahead');if(!h||e.target.closest('button')||e.button>0)return;
+$('#list').addEventListener('pointerdown',e=>{const h=e.target.closest('.ahead');if(!h||h.parentNode.classList.contains('inbox')||e.target.closest('button')||e.button>0)return;
  P={el:h.parentNode,y0:e.clientY,y:e.clientY,pid:e.pointerId,on:false,sy0:scrollY};try{h.setPointerCapture(e.pointerId)}catch(_){}
  const me=P;me.hold=setTimeout(()=>{if(P===me&&!me.on)pLift()},350)});
 function pLift(){P.on=true;busy=true;clearTimeout(P.hold);const r=P.el.getBoundingClientRect();P.r=r;
