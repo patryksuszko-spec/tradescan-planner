@@ -745,8 +745,10 @@ let toastT=0;function say(m,ms=3500){toast.textContent=m;toast.hidden=false;clea
 function placeMic(){const vv=window.visualViewport;if(!vv)return;const bar=doneBar.hidden?0:doneBar.offsetHeight;
  let top=vv.offsetTop+vv.height-bar-mic.offsetHeight-18;if(!cmp.hidden)top=Math.max(vv.offsetTop+10,cmp.getBoundingClientRect().top-mic.offsetHeight-12);mic.style.top=top+'px';mic.style.left=(vv.offsetLeft+vv.width-mic.offsetWidth-18)+'px';
  toast.style.top=(top-56)+'px';toast.style.left=(vv.offsetLeft+16)+'px';toast.style.width=(vv.width-32)+'px';
- {const pb=document.getElementById('prBtn'),as=document.getElementById('asheet');if(pb)pb.style.display=(!doneBar.hidden||!cmp.hidden||(as&&!as.hidden))?'none':''}}
-window.addEventListener('resize',placeMic);setTimeout(placeMic,0);
+ {const pb=document.getElementById('prBtn'),as=document.getElementById('asheet');if(pb){pb.style.display=(!doneBar.hidden||!cmp.hidden||(as&&!as.hidden))?'none':'';
+  // sits just to the right of the Projects column when it's beside the chart; bottom-left corner on a phone
+  const col=$('#list').closest('.panel').getBoundingClientRect();pb.style.left=(col.right<innerWidth*0.6&&col.width<innerWidth*0.5)?(col.right+16)+'px':''}}}
+window.addEventListener('resize',placeMic);setTimeout(placeMic,0);window.addEventListener('scroll',()=>{const pb=document.getElementById('prBtn');if(pb&&pb.style.left)placeMic()},{passive:true});
 let dictBox=null,dictBase='',talking=false,rec=null;
 document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('#cmpText, #dname'))dictBox=e.target});
 const native=()=>window.webkit?.messageHandlers?.dictate;
