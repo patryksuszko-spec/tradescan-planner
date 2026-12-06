@@ -157,7 +157,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 <div class="wrap">
 <header>
  <div><h1>TradeScan3D Planner</h1><p class="sub">Set the days, then drag a task onto the timeline. Drag it back onto a colour to un-plan it.</p></div>
- <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><select id="planSel" hidden aria-label="Which plan to show"></select><button class="btn ghost" id="crewBtn" hidden>👥 Crew</button><button class="btn ghost" id="remBtn">🔔 Reminders</button><button class="btn ghost" id="toToday">Today</button></div>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><select id="planSel" hidden aria-label="Which plan to show"></select><button class="btn ghost" id="crewBtn" hidden>👥 Crew</button><button class="btn ghost" id="remBtn">🔔 Daily email</button><button class="btn ghost" id="toToday">Today</button></div>
 </header>
 <div class="grid">
  <section class="panel"><div class="phead"><h2>Projects</h2><button class="btn" id="addArea">+ New project</button></div><div id="list"></div></section>
@@ -193,10 +193,10 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <div style="display:flex;gap:8px"><input id="crewEmail" type="email" autocomplete="off" placeholder="name@example.com" style="flex:1"><button type="button" class="btn" id="crewAdd">Add</button></div>
  <p class="hint" id="crewMsg" style="margin:10px 0 0"></p>
  <div class="drow"><button class="btn" value="close">Done</button></div></form></dialog>
-<dialog id="rdlg"><form method="dialog" id="rform"><h3 style="margin:0 0 6px">Daily reminder</h3>
- <p class="hint" style="margin:0 0 12px">Each morning your iPhone or iPad tells you what's on the chart for that day, including tasks that rolled over.</p>
- <label style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><input type="checkbox" id="remOn" style="width:auto"> Remind me every day</label>
- <label for="remAt">At</label><input type="time" id="remAt" value="08:00">
+<dialog id="rdlg"><form method="dialog" id="rform"><h3 style="margin:0 0 6px">Daily email</h3>
+ <p class="hint" style="margin:0 0 12px">Once a day, at the time you pick, you get an email listing everything on the chart for that day, including tasks that rolled over.</p>
+ <label style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><input type="checkbox" id="remOn" style="width:auto"> Email me every day</label>
+ <label for="remAt">Send at</label><input type="time" id="remAt" value="08:00">
  <p class="hint" id="remWhere" style="margin:10px 0 0"></p>
  <div class="drow"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="save">Save</button></div></form></dialog>
 <dialog id="dlg"><form method="dialog" id="dform">
@@ -390,7 +390,7 @@ document.addEventListener('change',e=>{if(viewOnly&&e.target.closest&&e.target.c
 const remBridge=()=>window.webkit?.messageHandlers?.reminders;
 function remPrefs(){const p=state.prefs||{};return {on:p.remind!==false,at:p.remindAt||'08:00'}}
 let remT=0,remLast='';
-function syncReminders(){clearTimeout(remT);remT=setTimeout(()=>{if(!remBridge())return;const {on,at}=remPrefs();const [hh,mm]=at.split(':').map(Number);const items=[];
+function syncReminders(){clearTimeout(remT);remT=setTimeout(()=>{if(!remBridge())return;const on=false/* reminders now go by email; this clears any old phone notifications */,{at}=remPrefs();const [hh,mm]=at.split(':').map(Number);const items=[];
  if(on){const now=Date.now();for(let k=0;k<45&&items.length<60;k++){const d=addD(today,k);const di=dIdx(iso(d));
   const ts=state.tasks.filter(t=>t.start&&!t.status&&!areaOf(t.area).archived).filter(t=>{const [s]=span(t);return s<=di&&(t.weekends||!isWE(di))/* unfinished tasks keep rolling forward, so they stay in later days too */});
   if(!ts.length)continue;const when=new Date(d);when.setHours(hh,mm,0,0);if(+when<=now)continue;
@@ -398,7 +398,7 @@ function syncReminders(){clearTimeout(remT);remT=setTimeout(()=>{if(!remBridge()
   items.push({id:'day-'+iso(d),at:+when,title:ts.length===1?'Today: 1 task':'Today: '+ts.length+' tasks',body:names.slice(0,4).join(' · ')+(names.length>4?' (+'+(names.length-4)+' more)':'')})}}
  const msg=JSON.stringify({items});if(msg===remLast)return;remLast=msg;remBridge().postMessage(msg)},800)}
 $('#remBtn').onclick=()=>{const {on,at}=remPrefs();$('#remOn').checked=on;$('#remAt').value=at;
- $('#remWhere').textContent=remBridge()?'Reminders show on this device. Allow notifications when asked.':'Reminders show on your iPhone or iPad in the TS3D Planner app.';$('#rdlg').showModal()};
+ $('#remWhere').textContent='Sent to '+(window.__acctEmail||'your email')+'.';$('#rdlg').showModal()};
 $('#rdlg').addEventListener('close',()=>{if($('#rdlg').returnValue!=='save')return;state.prefs={...(state.prefs||{}),remind:$('#remOn').checked,remindAt:$('#remAt').value||'08:00'};remLast='';commit()});
 
 
@@ -661,7 +661,7 @@ async function inviteAccount(em){const a2app=initializeApp(CFG,'invite-'+Date.no
  finally{deleteApp(a2app).catch(()=>{})}}
 
 onAuthStateChanged(auth,async user=>{
- stopPlan();me=user;links=[];
+ stopPlan();me=user;window.__acctEmail=user?.email||'';links=[];
  $('#login').hidden=!!user;$('#signout').hidden=!user;$('#crewBtn').hidden=true;$('#planSel').hidden=true;
  if(!user){clearTimeout(timer);status('Signed out');docRef=null;viewOnly=false;document.body.classList.remove('viewonly');banner('');return}
  try{const q=await getDocs(query(collection(fdb,'crewLinks'),where('email','==',emailOf(user))));links=q.docs.map(d=>d.data())}catch(_){links=[]}
