@@ -87,7 +87,7 @@ input.hearing{outline:3px solid #e5352b;outline-offset:2px}
 .bar .off{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 4px,rgba(255,255,255,.15) 4px 8px)}
 .bar .rz{position:absolute;right:0;top:0;bottom:0;width:16px;cursor:ew-resize;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4))}
 .bar.late{outline:3px solid var(--late);outline-offset:2px}
-.blab{position:absolute;height:32px;display:flex;align-items:center;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;color:var(--ink)}
+.blab{position:absolute;height:32px;display:flex;align-items:center;font-size:13px;font-weight:600;white-space:nowrap;color:var(--ink);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .due{position:absolute;width:0;border-left:2px dashed var(--late)}
 .drop{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--accent) 22%,transparent);border-left:3px solid var(--accent);border-radius:6px;pointer-events:none;display:none;z-index:3}
 .drop span{position:sticky;top:6px;margin:6px;display:inline-block;background:var(--accent);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
@@ -222,7 +222,7 @@ function renderTL(){
    if(!t.weekends)for(let i=s;i<=e;i++)if(isWE(i))off+=`<span class="off" style="left:${(i-s)*DAYW}px;width:${DAYW}px"></span>`;
    return (t.due?`<div class="due" style="left:${(dIdx(t.due)+1)*DAYW}px;top:${y-4}px;height:40px"></div>`:'')+
    `<div class="bar ${late?'late':''}" data-t="${esc(t.id)}" style="--c:${esc(areaOf(t.area).color)};left:${s*DAYW+2}px;top:${y}px;width:${(e-s+1)*DAYW-4}px" title="${esc(t.name)}">${off}<span style="position:relative">${t.days}d${t.planned!=null&&t.days>t.planned?` (+${t.days-t.planned} late)`:''}</span><span class="rz"></span></div>
-    <div class="blab" style="left:${(e+1)*DAYW+8}px;top:${y}px">${esc(t.name)}${late?' · late':''}</div>`}).join('');
+    <div class="blab" data-t="${esc(t.id)}" style="left:${(e+1)*DAYW+8}px;top:${y}px">${esc(t.name)}${late?' · late':''}</div>`}).join('');
 }
 let tab=null;
 const short=s=>s?parse(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—';
@@ -303,7 +303,7 @@ let D=null;
 function down(e,kind,el){D={kind,el,t:state.tasks.find(x=>x.id===el.dataset.t),x0:e.clientX,y0:e.clientY,on:false,rz:kind==='bar'&&e.target.classList.contains('rz'),w0:el.offsetWidth,pid:e.pointerId};
  try{el.setPointerCapture(e.pointerId)}catch(_){} }
 $('#list').addEventListener('pointerdown',e=>{const c=e.target.closest('.chip');if(!c||e.target.closest('input,button'))return;down(e,'chip',c)});
-$('#rows').addEventListener('pointerdown',e=>{const b=e.target.closest('.bar');if(!b)return;e.preventDefault();down(e,'bar',b)});
+$('#rows').addEventListener('pointerdown',e=>{const l=e.target.closest('.blab');const b=e.target.closest('.bar')||(l&&$('#rows').querySelector(`.bar[data-t="${CSS.escape(l.dataset.t)}"]`));if(!b)return;e.preventDefault();down(e,'bar',b)});
 document.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.pid)return;
  if(!D.on){if(Math.hypot(e.clientX-D.x0,e.clientY-D.y0)<6)return;D.on=true;busy=true;
   if(!D.rz){const g=document.createElement('div');g.className='ghost-pill';g.style.setProperty('--c',areaOf(D.t.area).color);
