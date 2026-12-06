@@ -30,6 +30,7 @@ h1{font-size:clamp(26px,3.6vw,38px);line-height:1.05;letter-spacing:-.02em;margi
 .area{border-radius:12px;margin-bottom:10px;overflow:hidden;border:1px solid var(--line);transition:box-shadow .15s,transform .15s}
 .area.target{transform:scale(1.02);box-shadow:0 0 0 4px var(--c),0 10px 24px color-mix(in srgb,var(--c) 40%,transparent)}
 .ahead{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;color:#fff;font-weight:800;font-size:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 85%,#fff),var(--c));box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.ahead{touch-action:none;cursor:grab}.area.lift{position:relative;z-index:5;scale:1.02;box-shadow:0 14px 30px rgba(0,0,0,.28);transition:scale .15s,box-shadow .15s}.area.lift .ahead{cursor:grabbing}
 .ahead .chev{transition:transform .2s;font-size:12px}.area.open .chev{transform:rotate(90deg)}
 .phead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 12px}
 .phead h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em}
@@ -275,7 +276,7 @@ $('#list').addEventListener('click',e=>{
  if(e.target.classList.contains('aarch')){const b=e.target,a=state.areas.find(x=>x.id===b.closest('.area').dataset.a);
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Archive project?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Archive'}},3000);return}
   a.archived=true;a.archivedOn=iso(today);commit();return}
- const head=e.target.closest('.ahead');if(head){const ar=head.parentNode;open[ar.dataset.a]=!ar.classList.contains('open');ar.classList.toggle('open');try{localStorage.setItem('tsOpen',JSON.stringify(open))}catch(_){}return}
+ const head=e.target.closest('.ahead');if(head){if(noClick)return;const ar=head.parentNode;open[ar.dataset.a]=!ar.classList.contains('open');ar.classList.toggle('open');try{localStorage.setItem('tsOpen',JSON.stringify(open))}catch(_){}return}
  const chip=e.target.closest('.chip');if(!chip)return;const t=state.tasks.find(x=>x.id===chip.dataset.t);
  if(e.target.classList.contains('wk')){t.weekends=!t.weekends;commit();return}
  if(e.target.classList.contains('x')){t.status='deleted';t.deleted=iso(today);commit()}
@@ -315,6 +316,25 @@ function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;
  else if(ar){d0.t.start=null;d0.t.area=ar.dataset.a;open[ar.dataset.a]=true;commit()}
  else render()}
 document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+// drag a project's coloured bar up or down to reorder the projects
+let P=null,noClick=false;
+$('#list').addEventListener('pointerdown',e=>{const h=e.target.closest('.ahead');if(!h||e.target.closest('button')||e.button>0)return;
+ P={el:h.parentNode,y0:e.clientY,pid:e.pointerId,on:false};try{h.setPointerCapture(e.pointerId)}catch(_){} });
+document.addEventListener('pointermove',e=>{if(!P||e.pointerId!==P.pid)return;
+ if(!P.on){if(Math.abs(e.clientY-P.y0)<6)return;P.on=true;busy=true;P.el.classList.add('lift');navigator.vibrate?.(15)}
+ e.preventDefault();
+ const L=$('#list'),others=[...L.querySelectorAll(':scope > .area')].filter(x=>x!==P.el);
+ let before=null;for(const o of others){const r=o.querySelector('.ahead').getBoundingClientRect();if(e.clientY<r.top+r.height/2){before=o;break}}
+ if(before){if(P.el.nextElementSibling!==before)L.insertBefore(P.el,before)}else if(L.lastElementChild!==P.el)L.appendChild(P.el);
+ if(e.clientY<70)window.scrollBy(0,-14);else if(e.clientY>innerHeight-70)window.scrollBy(0,14)});
+function pup(e){if(!P||e.pointerId!==P.pid)return;const p=P;P=null;busy=false;if(!p.on)return;
+ p.el.classList.remove('lift');noClick=true;setTimeout(()=>noClick=false,0);
+ const order=[...$('#list').querySelectorAll(':scope > .area')].map(x=>x.dataset.a);
+ const live=order.map(id=>state.areas.find(a=>a.id===id)).filter(Boolean);
+ const rest=state.areas.filter(a=>!order.includes(a.id));
+ if(live.map(a=>a.id).join()===state.areas.filter(a=>!a.archived).map(a=>a.id).join()){render();return}
+ state.areas=[...live,...rest];commit()}
+document.addEventListener('pointerup',pup);document.addEventListener('pointercancel',pup);
 
 function dayAt(x,y){const tl=$('#tl').getBoundingClientRect(),r=$('#rows').getBoundingClientRect();
  if(x<tl.left||x>tl.right||y<tl.top||y>tl.bottom)return null;return Math.max(0,Math.min(NDAYS-1,Math.floor((x-r.left)/DAYW)))}
