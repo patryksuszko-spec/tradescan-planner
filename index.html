@@ -69,6 +69,11 @@ input.opencmp{cursor:text}
 #asTalk.on{background:linear-gradient(180deg,#ff6b5e,#e5352b);box-shadow:0 2px 0 #a3241c,0 0 0 8px rgba(229,53,43,.22)}
 #asVoice{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}#asVoice select{width:100%;font:16px Figtree,sans-serif;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #asVoice .chk{display:flex;gap:8px;align-items:center;margin-top:8px}
+#qpanel{position:fixed;z-index:998;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;background:var(--panel);color:var(--ink);border:2px solid #e5352b;border-radius:18px;padding:12px 14px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+#qpanel[hidden]{display:none}.qhead{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:#e5352b}
+.qdot{width:10px;height:10px;border-radius:50%;background:#e5352b;animation:micpulse 1s ease-in-out infinite}
+#quickBox{width:100%;box-sizing:border-box;margin-top:8px;font:500 19px/1.4 Figtree,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:none;max-height:45vh;overflow-y:auto}
+.qhint{font-size:13px;color:var(--mute);margin-top:6px}
 #mic[hidden]{display:none!important}
 #mic{position:fixed;z-index:999;width:64px;height:64px;border-radius:50%;border:0;color:#fff;display:grid;place-items:center;background:linear-gradient(180deg,#4b93f0,#1a73e8);box-shadow:0 4px 0 #0f4fa8,0 10px 24px rgba(26,115,232,.45);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
 #mic.on{background:linear-gradient(180deg,#ff6b5e,#e5352b);box-shadow:0 4px 0 #a3241c,0 0 0 10px rgba(229,53,43,.25);animation:micpulse 1s ease-in-out infinite}
@@ -458,7 +463,7 @@ const HOST={
  areas:()=>state.areas.filter(a=>!a.archived),
  tasks:()=>state.tasks.filter(t=>!t.status&&!(areaOf(t.area).archived)),
  inbox:()=>inboxArea(),
- addTask:(areaId,name)=>{const t={id:uid(),area:areaId,name,days:1,weekends:true,start:null,due:null,created:iso(today)};state.tasks.push(t);open[areaId]=true;return t},
+ addTask:(areaId,name)=>{const t={id:uid(),area:areaId,name,days:1,weekends:true,start:null,due:null,created:iso(today)};if(areaOf(areaId).inbox)state.tasks.unshift(t);else state.tasks.push(t);open[areaId]=true;return t},
  addArea:name=>{const used=state.areas.map(a=>a.color),pal=['#1a73e8','#7c4dff','#e5352b','#0f9d58','#f29900','#00897b','#d81b60','#5e35b1','#f4511e','#3949ab'];
   const a={id:uid(),name,color:pal.find(c=>!used.includes(c))||pal[state.areas.length%pal.length]};state.areas.push(a);open[a.id]=true;return a},
  areaName:id=>areaOf(id).name,
@@ -627,8 +632,8 @@ function fillPick(){const sel=$('#asPick');const ph=(window.speechSynthesis?.get
  sel.value=VPREF.voice;if(sel.value!==VPREF.voice)sel.value=KVOICES[0][0];$('#asOn').checked=VPREF.on;voiceStatus()}
 window.speechSynthesis&&speechSynthesis.addEventListener?.('voiceschanged',()=>{if(!asheet.hidden)fillPick()});
 let asOpen=false,asAuto=false;
-function openAs(){asheet.hidden=false;asOpen=true;fillPick();dictBox=$('#asText');if(!VPREF.voice.startsWith('phone:')&&VPREF.on)kokoroReady().catch(()=>{})}
-function closeAs(){asheet.hidden=true;asOpen=false;stopSpeaking();if(dictBox===$('#asText'))dictBox=null}
+function openAs(){asheet.hidden=false;mic.hidden=true;asOpen=true;fillPick();dictBox=$('#asText');if(!VPREF.voice.startsWith('phone:')&&VPREF.on)kokoroReady().catch(()=>{})}
+function closeAs(){asheet.hidden=true;mic.hidden=false;asOpen=false;stopSpeaking();if(dictBox===$('#asText'))dictBox=null}
 asBtn.onclick=()=>asOpen?closeAs():openAs();$('#asClose').onclick=closeAs;
 $('#asSet').onclick=()=>{$('#asVoice').hidden=!$('#asVoice').hidden;fillPick()};
 $('#asOn').onchange=e=>{VPREF.on=e.target.checked;saveVP();if(!VPREF.on)stopSpeaking()};
@@ -669,16 +674,19 @@ function placeCmp(){if(cmp.hidden)return;const vv=window.visualViewport;const l=
  cmp.style.top=Math.max(t+10,t+h-bar-cmp.offsetHeight-10)+'px';placeMic()}
 function openCmp(aid){const a=areaOf(aid);if(!a)return;cmpArea=aid;cmp.style.setProperty('--c',a.color);cmp.querySelector('b').textContent=a.name;
  cmp.hidden=false;mic.hidden=false;const ta=$('#cmpText');ta.focus();dictBox=ta;placeCmp();setTimeout(placeCmp,350)}
-function closeCmp(){cmp.hidden=true;mic.hidden=true;stopTalk();setTimeout(placeMic,0);$('#cmpText').value='';cmpArea=null;if(dictBox===$('#cmpText'))dictBox=null;$('#cmpText').blur()}
+function closeCmp(){cmp.hidden=true;stopTalk();setTimeout(placeMic,0);$('#cmpText').value='';cmpArea=null;if(dictBox===$('#cmpText'))dictBox=null;$('#cmpText').blur()}
 function addFromCmp(){const v=$('#cmpText').value.replace(/\s+/g,' ').trim();if(!v){$('#cmpText').focus();return}const aid=cmpArea;
  state.tasks.push({id:uid(),area:aid,name:v,days:1,weekends:true,start:null,due:null,created:iso(today)});open[aid]=true;closeCmp();commit()}
 $('#cmpAdd').addEventListener('click',addFromCmp);$('#cmpCancel').addEventListener('click',closeCmp);
 $('#cmpText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addFromCmp()}else if(e.key==='Escape')closeCmp()});
 
 // blue hold-to-talk button: press and hold, say the task, let go, then press Add
-const mic=document.createElement('button');mic.id='mic';mic.type='button';mic.setAttribute('aria-label','Hold to say a new task');
+const mic=document.createElement('button');mic.id='mic';mic.type='button';mic.setAttribute('aria-label','Tap to record a new task for Unassigned, tap again to stop');
 mic.innerHTML='<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11h-2z"/></svg>';
-mic.hidden=true;document.body.appendChild(mic);
+mic.hidden=false;document.body.appendChild(mic);
+// quick capture: hold the blue mic anywhere, let go, and the words become a task in Unassigned
+const qpanel=document.createElement('div');qpanel.id='qpanel';qpanel.hidden=true;qpanel.innerHTML='<div class="qhead"><span class="qdot"></span>Recording… tap the mic again to stop</div><textarea id="quickBox" class="grow" rows="2" readonly placeholder="Start talking…"></textarea><div class="qhint">It goes into Unassigned at the top of your list.</div>';document.body.appendChild(qpanel);
+const quickBox=qpanel.querySelector('#quickBox');let quick=false;
 const toast=document.createElement('div');toast.id='toast';toast.hidden=true;document.body.appendChild(toast);
 let toastT=0;function say(m,ms=3500){toast.textContent=m;toast.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>toast.hidden=true,ms)}
 function placeMic(){const vv=window.visualViewport;if(!vv)return;const bar=doneBar.hidden?0:doneBar.offsetHeight;
@@ -689,12 +697,15 @@ let dictBox=null,dictBase='',talking=false,rec=null;
 document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('#cmpText, #dname'))dictBox=e.target});
 const native=()=>window.webkit?.messageHandlers?.dictate;
 window.__dictOn=()=>{mic.classList.add('on')};
-window.__dictOff=()=>{mic.classList.remove('on');talking=false;dictBox&&dictBox.classList.remove('hearing')};
+window.__dictOff=()=>{mic.classList.remove('on');talking=false;dictBox&&dictBox.classList.remove('hearing');
+ if(quick){quick=false;qpanel.hidden=true;const v=quickBox.value.replace(/\s+/g,' ').trim();quickBox.value='';grow(quickBox);if(dictBox===quickBox)dictBox=null;
+  if(v&&!viewOnly){const a=inboxArea(),name=v.charAt(0).toUpperCase()+v.slice(1);state.tasks.unshift({id:uid(),area:a.id,name,days:1,weekends:true,start:null,due:null,created:iso(today)});open[a.id]=true;commit();say('✓ Added to Unassigned: '+name,4000)}
+  else if(!v)say('I didn\'t hear anything. Tap the button, talk, then tap it again.')}};
 window.__dictErr=m=>{window.__dictOff();say(m,6000)};
-window.__dictText=(t)=>{if(!dictBox)return;dictBox.value=(dictBase?dictBase+' ':'')+t;grow(dictBox);if(dictBox.id==='cmpText')placeCmp()};
+window.__dictText=(t)=>{if(!dictBox)return;if(dictBox===quickBox){quickBox.value=t;grow(quickBox);quickBox.scrollTop=quickBox.scrollHeight;return}dictBox.value=(dictBase?dictBase+' ':'')+t;grow(dictBox);if(dictBox.id==='cmpText')placeCmp()};
 function startTalk(){
- if(!dictBox||!dictBox.isConnected||!dictBox.offsetParent){say('Tap the “Add a task…” box in a project first, then hold the blue button.');return}
- toast.hidden=true;dictBase=dictBox.value.trim();talking=true;dictBox.classList.add('hearing');dictBox.scrollIntoView({block:'nearest'});navigator.vibrate?.(15);
+  if(dictBox!==quickBox&&(!dictBox||!dictBox.isConnected||!dictBox.offsetParent)){say('Tap the “Add a task…” box in a project first, then hold the blue button.');return}
+ if(!quick)toast.hidden=true;dictBase=quick?'':dictBox.value.trim();talking=true;dictBox.classList.add('hearing');if(!quick)dictBox.scrollIntoView({block:'nearest'});navigator.vibrate?.(15);
  if(native()){native().postMessage('start');return}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){window.__dictErr('Hold-to-talk works in the TS3D Planner app on your iPhone or iPad, and in Chrome on the computer.');return}
@@ -703,8 +714,9 @@ function startTalk(){
  rec.onerror=ev=>{if(ev.error==='not-allowed')window.__dictErr('The microphone is blocked for this page.');};
  rec.onend=()=>window.__dictOff();mic.classList.add('on');try{rec.start()}catch(_){window.__dictOff()}}
 function stopTalk(){if(!talking)return;if(native())native().postMessage('stop');else if(rec){try{rec.stop()}catch(_){}}}
-mic.addEventListener('pointerdown',e=>{e.preventDefault();try{mic.setPointerCapture(e.pointerId)}catch(_){}startTalk()});
-mic.addEventListener('pointerup',stopTalk);mic.addEventListener('pointercancel',stopTalk);
+// tap once to start recording, tap again to stop
+mic.addEventListener('click',e=>{e.preventDefault();if(talking){stopTalk();return}
+ const dn=$('#dname');if(!($('#dlg').open&&dictBox===dn)){dictBox=quickBox;quickBox.value='';grow(quickBox);quick=true;toast.hidden=true;qpanel.hidden=false}startTalk()});
 mic.addEventListener('contextmenu',e=>e.preventDefault());
 window.visualViewport?.addEventListener('scroll',placeBar);
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('input.num')){const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v}});
