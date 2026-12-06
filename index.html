@@ -107,6 +107,9 @@ input.hearing{outline:3px solid #e5352b;outline-offset:2px}
 .days span,.wk{font-size:12px;color:#4f5661}
 .wk{border:1px solid #c9ced6;background:#fff;border-radius:99px;padding:3px 9px;cursor:pointer;font:600 12px Figtree,sans-serif;color:#4f5661}
 .wk.on{background:#14171c;color:#fff;border-color:#14171c}
+.chip .ask{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#e5352b 10%,var(--panel));font-weight:700;font-size:14px}
+.chip .ask span{flex:1;min-width:120px}.chip .ask button{font:700 14px Figtree,sans-serif;border:0;border-radius:999px;padding:8px 12px;cursor:pointer}
+.chip .ask .askno{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.chip .ask .askyes{background:#e5352b;color:#fff;box-shadow:0 2px 0 #a3241c}
 .x{border:0;background:none;color:#8a919c;font-size:18px;cursor:pointer;padding:0 2px;line-height:1;align-self:start}
 .add{display:flex;gap:6px;margin-top:4px}
 .add input{flex:1;font:16px Figtree,sans-serif;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);user-select:text}
@@ -352,7 +355,10 @@ $('#list').addEventListener('click',e=>{
  const head=e.target.closest('.ahead');if(head){if(noClick)return;const ar=head.parentNode;open[ar.dataset.a]=!ar.classList.contains('open');ar.classList.toggle('open');try{localStorage.setItem('tsOpen',JSON.stringify(open))}catch(_){}return}
  const chip=e.target.closest('.chip');if(!chip)return;const t=state.tasks.find(x=>x.id===chip.dataset.t);
  if(e.target.classList.contains('wk')){t.weekends=!t.weekends;commit();return}
- if(e.target.classList.contains('x')){t.status='deleted';t.deleted=iso(today);commit()}
+ if(e.target.classList.contains('askyes')){t.status='deleted';t.deleted=iso(today);commit();return}
+ if(e.target.classList.contains('askno')){chip.querySelector('.ask')?.remove();return}
+ if(e.target.classList.contains('x')){document.querySelectorAll('.chip .ask').forEach(a=>a.remove());const d=document.createElement('div');d.className='ask';
+  d.innerHTML='<span>Archive this task?</span><button type="button" class="askno">No, keep it</button><button type="button" class="askyes">Yes, archive</button>';chip.appendChild(d)}
 });
 $('#list').addEventListener('change',e=>{if(e.target.matches('.days input')){const t=state.tasks.find(x=>x.id===e.target.closest('.chip').dataset.t);t.days=Math.min(120,Math.max(1,parseInt(e.target.value)||1));commit()}});
 $('#list').addEventListener('submit',e=>{e.preventDefault();openCmp(e.target.closest('.area').dataset.a)});
@@ -398,7 +404,7 @@ const scEnd=e=>{if(sc&&e.pointerId===sc.pid){sc=null;$('#scrub').classList.remov
 $('#scrub').addEventListener('pointerup',scEnd);$('#scrub').addEventListener('pointercancel',scEnd);
 
 // ---- crew mode: someone else's plan is shown read-only; the only change allowed is "Mark finished"
-const BLOCK_CLICK='.aarch, .chip .x, .wk, input.opencmp, .add .btn, #addArea, [data-act], [data-pact], #remBtn, #crewBtn';
+const BLOCK_CLICK='.aarch, .chip .x, .chip .ask, .wk, input.opencmp, .add .btn, #addArea, [data-act], [data-pact], #remBtn, #crewBtn';
 document.addEventListener('pointerdown',e=>{if(!viewOnly)return;const t=e.target;if(!t.closest)return;
  if(t.closest('.chip, .bar, .blab, .ahead')&&!t.closest('button')){e.stopPropagation();const el=t.closest('.chip, .bar, .blab');if(el){viewTap=el.dataset.t}}},true);
 let viewTap=null;
