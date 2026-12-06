@@ -31,6 +31,13 @@ h1{font-size:clamp(26px,3.6vw,38px);line-height:1.05;letter-spacing:-.02em;margi
 .area.target{transform:scale(1.02);box-shadow:0 0 0 4px var(--c),0 10px 24px color-mix(in srgb,var(--c) 40%,transparent)}
 .ahead{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;color:#fff;font-weight:800;font-size:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 85%,#fff),var(--c));box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
 body{padding-bottom:96px}
+body.viewonly .add, body.viewonly #addArea, body.viewonly .aarch, body.viewonly .chip .x, body.viewonly #mic, body.viewonly #remBtn, body.viewonly #crewBtn, body.viewonly [data-act], body.viewonly [data-pact], body.viewonly .rz{display:none!important}
+body.viewonly .chip, body.viewonly .bar, body.viewonly .blab, body.viewonly .ahead{cursor:pointer}
+body.viewonly .wk, body.viewonly .days input{pointer-events:none}
+#dform.ro button[value=del], #dform.ro button[value=save], #dform.ro #dun{display:none}
+#planSel{font:600 14px Figtree,sans-serif;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.crewRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.viewbanner{background:#fff4d6;color:#5c4400;border-radius:12px;padding:8px 12px;font-weight:600;margin:0 0 10px}
 #cmp{position:fixed;z-index:998;background:var(--panel);border:2px solid var(--c,#1a73e8);border-radius:18px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,0,0,.28);box-sizing:border-box}#cmp[hidden]{display:none}
 .cmphead{font:600 14px Figtree,sans-serif;color:var(--mute);margin-bottom:8px}.cmphead b{color:var(--c,#1a73e8)}
 #cmpText,dialog textarea{display:block;width:100%;box-sizing:border-box;resize:none;overflow:hidden;font:17px/1.4 Figtree,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);user-select:text}
@@ -133,7 +140,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 <div class="wrap">
 <header>
  <div><h1>TradeScan3D Planner</h1><p class="sub">Set the days, then drag a task onto the timeline. Drag it back onto a colour to un-plan it.</p></div>
- <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><button class="btn ghost" id="toToday">Today</button></div>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><select id="planSel" hidden aria-label="Which plan to show"></select><button class="btn ghost" id="crewBtn" hidden>👥 Crew</button><button class="btn ghost" id="remBtn">🔔 Reminders</button><button class="btn ghost" id="toToday">Today</button></div>
 </header>
 <div class="grid">
  <section class="panel"><div class="phead"><h2>Projects</h2><button class="btn" id="addArea">+ New project</button></div><div id="list"></div></section>
@@ -161,6 +168,19 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <button class="btn" id="loginBtn" style="width:100%;margin-top:6px">Sign in</button>
  <button class="sm" type="button" id="forgot" style="margin-top:12px">Forgot password?</button>
 </form></div>
+<dialog id="cdlg"><form method="dialog" id="cform"><h3 style="margin:0 0 6px">Crew</h3>
+ <p class="hint" style="margin:0 0 12px">People you add here can see this plan and mark tasks finished. They can't move, add or delete anything.</p>
+ <div id="crewList"></div>
+ <label for="crewEmail">Add someone by email</label>
+ <div style="display:flex;gap:8px"><input id="crewEmail" type="email" autocomplete="off" placeholder="name@example.com" style="flex:1"><button type="button" class="btn" id="crewAdd">Add</button></div>
+ <p class="hint" id="crewMsg" style="margin:10px 0 0"></p>
+ <div class="drow"><button class="btn" value="close">Done</button></div></form></dialog>
+<dialog id="rdlg"><form method="dialog" id="rform"><h3 style="margin:0 0 6px">Daily reminder</h3>
+ <p class="hint" style="margin:0 0 12px">Each morning your iPhone or iPad tells you what's on the chart for that day, including tasks that rolled over.</p>
+ <label style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><input type="checkbox" id="remOn" style="width:auto"> Remind me every day</label>
+ <label for="remAt">At</label><input type="time" id="remAt" value="08:00">
+ <p class="hint" id="remWhere" style="margin:10px 0 0"></p>
+ <div class="drow"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="save">Save</button></div></form></dialog>
 <dialog id="dlg"><form method="dialog" id="dform">
  <h3 id="dtitle" style="margin:0 0 4px;font-size:18px"></h3>
  <label for="dname">Task</label><textarea id="dname" class="grow" rows="1"></textarea>
@@ -191,12 +211,12 @@ function span(t,startIdx){let s=startIdx??dIdx(t.start);if(!t.weekends)while(isW
  let n=Math.max(1,t.days|0),e=s-1;while(n>0){e++;if(t.weekends||!isWE(e))n--}return [s,e]}
 function workDays(t,s,e){let n=0;for(let i=s;i<=e;i++)if(t.weekends||!isWE(i))n++;return Math.max(1,n)}
 
-let state={areas:[],tasks:[],rev:-1}, open={}, docRef=null, saving=false, again=false, busy=false;
+let viewOnly=false, state={areas:[],tasks:[],rev:-1}, open={}, docRef=null, saving=false, again=false, busy=false;
 try{open=JSON.parse(localStorage.getItem('tsOpen')||'{}')}catch(e){}
 const uid=()=>Math.random().toString(36).slice(2,9);
 const areaOf=id=>state.areas.find(a=>a.id===id)||{color:'#888',name:''};
 function status(t){$('#status').textContent=t}
-function commit(){state.rev=(state.rev|0)+1;render();save()}
+function commit(){if(viewOnly){render();return}state.rev=(state.rev|0)+1;render();save()}
 function save(){if(!docRef){status('Not saved in this view');return}
  if(saving){again=true;return}saving=true;status('Saving…');
  docRef.set(JSON.parse(JSON.stringify(state))).then(()=>status('Saved'),e=>status('Could not save'+(e&&e.code?' ('+e.code+')':''))).finally(()=>{saving=false;if(again){again=false;save()}});
@@ -270,7 +290,7 @@ function rollOver(){const ti=dIdx(iso(today));let ch=false;
   const [s,e]=span(t);if(e>=ti)continue;let tg=ti;if(!t.weekends)while(isWE(tg))tg++;
   if(t.planned==null)t.planned=t.days;t.days=workDays(t,s,tg);ch=true}
  if(ch)commit()}
-function render(){renderList();renderTL();renderBottom()}
+function render(){renderList();renderTL();renderBottom();syncReminders()}
 $('#tabDone').onclick=()=>{tab=tab==='done'?null:'done';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('#tabDel').onclick=()=>{tab=tab==='del'?null:'del';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('#tabProj').onclick=()=>{tab=tab==='proj'?null:'proj';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
@@ -302,6 +322,31 @@ $('#addArea').onclick=()=>{if($('#newArea'))return;const n=document.createElemen
  $('#list').prepend(n);const i=n.querySelector('input');i.focus();n.querySelector('#cancelArea').onclick=()=>n.remove();n.onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();const v=i.value.trim();if(v){state.areas.push({id:uid(),name:v,color:COLORS[state.areas.length%COLORS.length]});commit()}else render()}};
 let landed=false;function goToday(smooth){const tl=$('#tl');const x=Math.max(0,(dIdx(iso(today))-2)*DAYW);if(smooth)tl.scrollTo({left:x,behavior:'smooth'});else tl.scrollLeft=x}
 $('#toToday').onclick=()=>goToday(true);
+// ---- crew mode: someone else's plan is shown read-only; the only change allowed is "Mark finished"
+const BLOCK_CLICK='.aarch, .chip .x, .wk, input.opencmp, .add .btn, #addArea, [data-act], [data-pact], #remBtn, #crewBtn';
+document.addEventListener('pointerdown',e=>{if(!viewOnly)return;const t=e.target;if(!t.closest)return;
+ if(t.closest('.chip, .bar, .blab, .ahead')&&!t.closest('button')){e.stopPropagation();const el=t.closest('.chip, .bar, .blab');if(el){viewTap=el.dataset.t}}},true);
+let viewTap=null;
+document.addEventListener('click',e=>{if(!viewOnly)return;const t=e.target;if(!t.closest)return;
+ if(t.closest(BLOCK_CLICK)){e.stopPropagation();e.preventDefault();return}
+ const el=t.closest('.chip, .bar, .blab');if(el&&el.dataset.t){e.stopPropagation();const task=state.tasks.find(x=>x.id===el.dataset.t);if(task)openDlg(task)}},true);
+document.addEventListener('change',e=>{if(viewOnly&&e.target.closest&&e.target.closest('#list, #sheet')){e.stopPropagation();render()}},true);
+
+// ---- daily reminders: the page works out what's on each day and hands it to the iPhone/iPad app, which schedules them on the device
+const remBridge=()=>window.webkit?.messageHandlers?.reminders;
+function remPrefs(){const p=state.prefs||{};return {on:p.remind!==false,at:p.remindAt||'08:00'}}
+let remT=0,remLast='';
+function syncReminders(){clearTimeout(remT);remT=setTimeout(()=>{if(!remBridge())return;const {on,at}=remPrefs();const [hh,mm]=at.split(':').map(Number);const items=[];
+ if(on){const now=Date.now();for(let k=0;k<45&&items.length<60;k++){const d=addD(today,k);const di=dIdx(iso(d));
+  const ts=state.tasks.filter(t=>t.start&&!t.status&&!areaOf(t.area).archived).filter(t=>{const [s]=span(t);return s<=di&&(t.weekends||!isWE(di))/* unfinished tasks keep rolling forward, so they stay in later days too */});
+  if(!ts.length)continue;const when=new Date(d);when.setHours(hh,mm,0,0);if(+when<=now)continue;
+  const names=ts.map(t=>t.name.length>60?t.name.slice(0,57)+'…':t.name);
+  items.push({id:'day-'+iso(d),at:+when,title:ts.length===1?'Today: 1 task':'Today: '+ts.length+' tasks',body:names.slice(0,4).join(' · ')+(names.length>4?' (+'+(names.length-4)+' more)':'')})}}
+ const msg=JSON.stringify({items});if(msg===remLast)return;remLast=msg;remBridge().postMessage(msg)},800)}
+$('#remBtn').onclick=()=>{const {on,at}=remPrefs();$('#remOn').checked=on;$('#remAt').value=at;
+ $('#remWhere').textContent=remBridge()?'Reminders show on this device. Allow notifications when asked.':'Reminders show on your iPhone or iPad in the TS3D Planner app.';$('#rdlg').showModal()};
+$('#rdlg').addEventListener('close',()=>{if($('#rdlg').returnValue!=='save')return;state.prefs={...(state.prefs||{}),remind:$('#remOn').checked,remindAt:$('#remAt').value||'08:00'};remLast='';commit()});
+
 
 // one drag engine for chips and bars
 let D=null;
@@ -439,10 +484,11 @@ function stopScroll(){sx=sy=0}
 let cur=null;
 function updEnd(){if(!cur)return;const t={...cur,days:parseInt($('#ddays').value)||1,weekends:$('#dwk').checked,start:$('#dstart').value||cur.start};
  $('#dend').textContent=t.start?'Finishes '+fmt(addD(day0,span(t)[1])):''}
-function openDlg(t){cur=t;$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();$('#dlg').showModal();grow($('#dname'));if(matchMedia('(pointer:coarse)').matches)document.activeElement?.blur?.()}
+function openDlg(t){cur=t;$('#dform').classList.toggle('ro',viewOnly);['dname','dstart','ddays','ddue','dwk'].forEach(i=>$('#'+i).disabled=viewOnly);$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();$('#dlg').showModal();grow($('#dname'));if(matchMedia('(pointer:coarse)').matches)document.activeElement?.blur?.()}
 $('#dform').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.tagName==='INPUT'||e.target.id==='dname')){e.preventDefault();$('#dlg').close('save')}});
 ['#ddays','#dwk','#dstart'].forEach(s=>$(s).addEventListener('input',updEnd));
 $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)return;
+ if(viewOnly){if(v==='done'&&!cur.status)crewFinish(cur);return}
  if(v==='save'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);cur.due=$('#ddue').value||null;cur.weekends=$('#dwk').checked;commit()}
  if(v==='unplace'){cur.start=null;commit()}
  if(v==='done'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);cur.weekends=$('#dwk').checked;cur.status='done';cur.finished=iso(today);commit();tab='done';renderBottom()}
@@ -453,10 +499,11 @@ $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)re
 render();setTimeout(()=>goToday(),60);
 setInterval(()=>{const n=new Date();n.setHours(0,0,0,0);if(+n!==+today)location.reload()},60000);
 const timer=setTimeout(()=>status('Can’t reach your saved plan yet'),12000);
-const {initializeApp}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js');
-const {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,setPersistence,browserLocalPersistence,sendPasswordResetEmail}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
-const {initializeFirestore,persistentLocalCache,doc,onSnapshot,setDoc}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
-const app=initializeApp({apiKey:"AIzaSyDabZuRCluKku2JUe5OQqcfmoxH1gcQTWo",authDomain:"tradescan-app.firebaseapp.com",projectId:"tradescan-app",storageBucket:"tradescan-app.firebasestorage.app",messagingSenderId:"580746252412",appId:"1:580746252412:web:ac30b13ec63156c42779f9"});
+const {initializeApp,deleteApp}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js');
+const {getAuth,initializeAuth,inMemoryPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,signOut,setPersistence,browserLocalPersistence,sendPasswordResetEmail}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
+const {initializeFirestore,persistentLocalCache,doc,onSnapshot,setDoc,deleteDoc,collection,query,where,getDocs}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
+const CFG={apiKey:"AIzaSyDabZuRCluKku2JUe5OQqcfmoxH1gcQTWo",authDomain:"tradescan-app.firebaseapp.com",projectId:"tradescan-app",storageBucket:"tradescan-app.firebasestorage.app",messagingSenderId:"580746252412",appId:"1:580746252412:web:ac30b13ec63156c42779f9"},APPCHECK_KEY='6LfqrDouAAAAAAApvWSLSim3qg7NhGImdKJ99kBO';
+const app=initializeApp(CFG);
 const {initializeAppCheck,ReCaptchaEnterpriseProvider}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js');
 initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6LfqrDouAAAAAAApvWSLSim3qg7NhGImdKJ99kBO'),isTokenAutoRefreshEnabled:true});
 const auth=getAuth(app);await setPersistence(auth,browserLocalPersistence);
@@ -473,20 +520,93 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();$('#login
  $('#loginBtn').disabled=false});
 $('#forgot').onclick=async()=>{const em=$('#loginEmail').value.trim();if(!em){$('#loginErr').textContent='Type your email first, then tap this again.';return}
  try{await sendPasswordResetEmail(auth,em);$('#loginErr').textContent='Password reset email sent to '+em+'.'}catch(err){$('#loginErr').textContent='Could not send reset email ('+(err.code||'error')+').'}};
-onAuthStateChanged(auth,user=>{
- if(unsub){unsub();unsub=null}
- $('#login').hidden=!!user;$('#signout').hidden=!user;
- if(!user){clearTimeout(timer);status('Signed out');docRef=null;return}
- const ref=doc(fdb,'accounts',user.uid,'planner','main');
- docRef={set:d=>setDoc(ref,d)};
- unsub=onSnapshot(ref,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache)clearTimeout(timer);
-  if(!s.exists()){if(!s.metadata.fromCache){clearTimeout(timer);status('No tasks yet');$('#imp').hidden=false}return}
+// ---- which plan is on screen. Your own lives at accounts/{you}/planner/main.
+// A shared plan is someone else's, listed for you in crewLinks (TradeScan3D-wide crew model).
+let me=null,planUnsubs=[],links=[],crewDone=[],ownFinished=[];
+const stopPlan=()=>{planUnsubs.forEach(f=>{try{f()}catch(_){}});planUnsubs=[]};
+const emailOf=u=>(u?.email||'').trim().toLowerCase();
+function banner(text){let b=$('#viewBanner');if(!text){b?.remove();return}
+ if(!b){b=document.createElement('div');b.id='viewBanner';b.className='viewbanner';$('#list').before(b)}b.textContent=text}
+function freshState(){state={areas:[],tasks:[],rev:-1,prefs:{},crewEmails:[]};landed=false}
+function openMine(){viewOnly=false;document.body.classList.remove('viewonly');banner('');stopPlan();freshState();render();
+ $('#crewBtn').hidden=false;
+ const ref=doc(fdb,'accounts',me.uid,'planner','main');docRef={set:d=>setDoc(ref,d)};
+ planUnsubs.push(onSnapshot(ref,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache)clearTimeout(timer);
+  if(!s.exists()){if(!s.metadata.fromCache){clearTimeout(timer);if(links.length){openShared(links[0]);return}status('No tasks yet');$('#imp').hidden=false}return}
   $('#imp').hidden=true;
   const d=s.data();
   if(busy||saving||s.metadata.hasPendingWrites){return}
   if(d&&Array.isArray(d.areas)&&(d.rev??0)>=(state.rev??-1)){const c=JSON.parse(JSON.stringify(d));
-   state={areas:c.areas,tasks:Array.isArray(c.tasks)?c.tasks:[],rev:c.rev??0};render();rollOver();if(!landed){landed=true;requestAnimationFrame(()=>requestAnimationFrame(goToday))}}
-  status(s.metadata.fromCache?'Offline: changes will sync':'Saved')},e=>{clearTimeout(timer);status('Could not load ('+(e.code||'error')+')')});
+   state={areas:c.areas,tasks:Array.isArray(c.tasks)?c.tasks:[],rev:c.rev??0,prefs:c.prefs||{},crewEmails:Array.isArray(c.crewEmails)?c.crewEmails:[]};render();rollOver();applyOwnFinished();if(!landed){landed=true;requestAnimationFrame(()=>requestAnimationFrame(goToday))}}
+  status(s.metadata.fromCache?'Offline: changes will sync':'Saved')},e=>{clearTimeout(timer);status('Could not load ('+(e.code||'error')+')')}));
+ // tasks your crew marked finished arrive here; fold them into the plan, then clear them
+ planUnsubs.push(onSnapshot(collection(ref,'finished'),s=>{ownFinished=s.docs;applyOwnFinished()},()=>{}));
+}
+function applyOwnFinished(){if(viewOnly||state.rev<0||!ownFinished.length)return;let ch=false;
+ for(const d of ownFinished){const f=d.data(),t=state.tasks.find(x=>x.id===d.id);
+  if(t&&!t.status){t.status='done';t.finished=iso(new Date(f.at||Date.now()));t.doneBy=f.by||'';ch=true}}
+ const done=ownFinished;ownFinished=[];if(ch)commit();setTimeout(()=>done.forEach(d=>deleteDoc(d.ref).catch(()=>{})),1500)}
+function openShared(l){viewOnly=true;document.body.classList.add('viewonly');stopPlan();freshState();render();docRef=null;$('#imp').hidden=true;
+ const who=l.ownerName||'Shared';banner('You are viewing '+who+'\'s plan. Tap a task to mark it finished.');
+ const ref=doc(fdb,'accounts',l.owner,'planner',l.plan||'main');
+ planUnsubs.push(onSnapshot(ref,s=>{clearTimeout(timer);if(!s.exists()){status('Nothing shared yet');return}const c=JSON.parse(JSON.stringify(s.data()));
+  state={areas:c.areas||[],tasks:Array.isArray(c.tasks)?c.tasks:[],rev:c.rev??0,prefs:{},crewEmails:[]};applyCrewDone();render();rollOver();
+  if(!landed){landed=true;requestAnimationFrame(()=>requestAnimationFrame(goToday))}status('Viewing '+who+'\'s plan')},
+  e=>{clearTimeout(timer);status(e.code==='permission-denied'?'This plan is no longer shared with you':'Could not open the plan ('+(e.code||'error')+')')}));
+ planUnsubs.push(onSnapshot(collection(ref,'finished'),s=>{crewDone=s.docs.map(d=>({id:d.id,...d.data()}));applyCrewDone();render()},()=>{}));
+ viewRef=ref;
+}
+let viewRef=null;
+function applyCrewDone(){for(const f of crewDone){const t=state.tasks.find(x=>x.id===f.id);if(t&&!t.status){t.status='done';t.finished=iso(new Date(f.at||Date.now()));t.doneBy=f.by}}}
+async function crewFinish(t){if(!viewRef)return;t.status='done';t.finished=iso(today);render();
+ try{await setDoc(doc(viewRef,'finished',t.id),{by:emailOf(me),at:Date.now()});status('Marked finished')}catch(e){delete t.status;render();status('Could not mark finished ('+(e.code||'error')+')')}}
+function fillPlanSel(){const sel=$('#planSel');if(!links.length){sel.hidden=true;return}
+ sel.innerHTML='';const o=new Option('My plan','mine');sel.add(o);links.forEach((l,i)=>sel.add(new Option((l.ownerName||l.owner)+'\'s plan','l'+i)));sel.hidden=false}
+$('#planSel').addEventListener('change',e=>{const v=e.target.value;try{localStorage.setItem('tsPlan',v)}catch(_){}
+ if(v==='mine')openMine();else openShared(links[+v.slice(1)])});
+
+// ---- crew list (owner side)
+function crewRows(){const L=$('#crewList');const list=state.crewEmails||[];
+ L.innerHTML=list.length?'':'<p class="hint" style="margin:0 0 10px">Nobody yet.</p>';
+ list.forEach(em=>{const r=document.createElement('div');r.className='crewRow';const n=document.createElement('span');n.textContent=em;
+  const b=document.createElement('button');b.type='button';b.className='sm red';b.textContent='Remove';b.onclick=()=>removeCrew(em);r.append(n,b);L.append(r)})}
+$('#crewBtn').onclick=()=>{$('#crewMsg').textContent='';$('#crewEmail').value='';crewRows();$('#cdlg').showModal()};
+$('#crewAdd').onclick=()=>addCrew();
+$('#crewEmail').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCrew()}});
+const linkId=em=>em+'__'+me.uid;
+async function addCrew(){const em=$('#crewEmail').value.trim().toLowerCase();const msg=$('#crewMsg');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){msg.textContent='That doesn\'t look like an email address.';return}
+ if(em===emailOf(me)){msg.textContent='That\'s you.';return}
+ if((state.crewEmails||[]).includes(em)){msg.textContent='Already on your crew.';return}
+ $('#crewAdd').disabled=true;msg.textContent='Adding…';
+ try{state.crewEmails=[...(state.crewEmails||[]),em];commit();
+  await setDoc(doc(fdb,'crewLinks',linkId(em)),{email:em,owner:me.uid,ownerName:me.displayName||emailOf(me).split('@')[0],plan:'main'});
+  const r=await inviteAccount(em);
+  msg.textContent=r==='created'?'Added. '+em+' will get two emails: one to confirm their address and one to set a password. Then they sign in at this same page.'
+   :'Added. '+em+' already has a TradeScan3D login, so they can sign in now and pick your plan at the top.';
+  $('#crewEmail').value='';crewRows()}
+ catch(e){msg.textContent='Could not add ('+(e.code||e.message||'error')+').'}
+ $('#crewAdd').disabled=false}
+async function removeCrew(em){state.crewEmails=(state.crewEmails||[]).filter(x=>x!==em);commit();crewRows();
+ try{await deleteDoc(doc(fdb,'crewLinks',linkId(em)))}catch(_){}}
+// makes a login for a new crew member without signing you out: a throwaway second connection does it
+async function inviteAccount(em){const a2app=initializeApp(CFG,'invite-'+Date.now());
+ try{initializeAppCheck(a2app,{provider:new ReCaptchaEnterpriseProvider(APPCHECK_KEY),isTokenAutoRefreshEnabled:false})}catch(_){}
+ const a2=initializeAuth(a2app,{persistence:inMemoryPersistence});
+ try{const pw=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>('0'+b.toString(16)).slice(-2)).join('')+'aA1!';
+  const cred=await createUserWithEmailAndPassword(a2,em,pw);
+  try{await sendEmailVerification(cred.user)}catch(_){}
+  await sendPasswordResetEmail(a2,em);await signOut(a2);return 'created'}
+ catch(e){if(e.code==='auth/email-already-in-use')return 'exists';throw e}
+ finally{deleteApp(a2app).catch(()=>{})}}
+
+onAuthStateChanged(auth,async user=>{
+ stopPlan();me=user;links=[];
+ $('#login').hidden=!!user;$('#signout').hidden=!user;$('#crewBtn').hidden=true;$('#planSel').hidden=true;
+ if(!user){clearTimeout(timer);status('Signed out');docRef=null;viewOnly=false;document.body.classList.remove('viewonly');banner('');return}
+ try{const q=await getDocs(query(collection(fdb,'crewLinks'),where('email','==',emailOf(user))));links=q.docs.map(d=>d.data())}catch(_){links=[]}
+ fillPlanSel();let pick='mine';try{pick=localStorage.getItem('tsPlan')||'mine'}catch(_){}
+ if(pick!=='mine'&&links[+pick.slice(1)]){$('#planSel').value=pick;openShared(links[+pick.slice(1)])}else{$('#planSel').value='mine';openMine()}
 });
 }
 </script>
