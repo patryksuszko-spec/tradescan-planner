@@ -201,6 +201,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <p class="hint" style="margin:0 0 12px">Once a day, at the time you pick, you get an email listing everything on the chart for that day, including tasks that rolled over.</p>
  <label style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><input type="checkbox" id="remOn" style="width:auto"> Email me every day</label>
  <label for="remAt">Send at</label><input type="time" id="remAt" value="08:00">
+ <label for="remTo" style="margin-top:10px">Send to</label><input type="email" id="remTo" inputmode="email" autocomplete="email" placeholder="name@example.com">
  <p class="hint" id="remWhere" style="margin:10px 0 0"></p>
  <div class="drow"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="save">Save</button></div></form></dialog>
 <dialog id="dlg"><form method="dialog" id="dform">
@@ -402,8 +403,8 @@ function syncReminders(){clearTimeout(remT);remT=setTimeout(()=>{if(!remBridge()
   items.push({id:'day-'+iso(d),at:+when,title:ts.length===1?'Today: 1 task':'Today: '+ts.length+' tasks',body:names.slice(0,4).join(' · ')+(names.length>4?' (+'+(names.length-4)+' more)':'')})}}
  const msg=JSON.stringify({items});if(msg===remLast)return;remLast=msg;remBridge().postMessage(msg)},800)}
 $('#remBtn').onclick=()=>{const {on,at}=remPrefs();$('#remOn').checked=on;$('#remAt').value=at;
- $('#remWhere').textContent='Sent to '+(window.__acctEmail||'your email')+'.';$('#rdlg').showModal()};
-$('#rdlg').addEventListener('close',()=>{if($('#rdlg').returnValue!=='save')return;state.prefs={...(state.prefs||{}),remind:$('#remOn').checked,remindAt:$('#remAt').value||'08:00'};remLast='';commit()});
+ $('#remTo').value=(state.prefs||{}).remindEmail||window.__acctEmail||'';$('#remWhere').textContent='';$('#rdlg').showModal()};
+$('#rdlg').addEventListener('close',()=>{if($('#rdlg').returnValue!=='save')return;const to=$('#remTo').value.trim().toLowerCase();state.prefs={...(state.prefs||{}),remind:$('#remOn').checked,remindAt:$('#remAt').value||'08:00',remindEmail:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)?to:(window.__acctEmail||'')};remLast='';commit()});
 
 
 // one drag engine for chips and bars
