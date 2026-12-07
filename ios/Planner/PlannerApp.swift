@@ -225,6 +225,7 @@ final class Printer: NSObject, WKScriptMessageHandler {
         let info = UIPrintInfo(dictionary: nil)
         info.outputType = .general
         info.jobName = (obj["title"] as? String) ?? "Today's list"
+        info.orientation = (obj["landscape"] as? Bool ?? false) ? .landscape : .portrait
         let formatter = UIMarkupTextPrintFormatter(markupText: html)
         formatter.perPageContentInsets = UIEdgeInsets(top: 36, left: 36, bottom: 36, right: 36)
         let pc = UIPrintInteractionController.shared
