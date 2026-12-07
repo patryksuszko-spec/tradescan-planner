@@ -681,24 +681,35 @@ function todayListHTML(){const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&
   const sched=late?nice(addD(day0,en-late)):nice(addD(day0,en));
   return {late,html:`<tr><td class="box">☐</td><td><b>${e(t.name)}</b>${t.prompted?' <span class="pr">⚡ prompted</span>':''}</td><td><span class="dot" style="background:${e(areaOf(t.area).color)}"></span>${e(areaOf(t.area).name)}</td><td>${nice(addD(day0,s))}</td><td>${sched}</td><td>${status}</td></tr>`}}).sort((a,b)=>b.late-a.late);
  const waiting=state.areas.filter(a=>!a.archived).sort((x,y)=>(y.inbox?1:0)-(x.inbox?1:0)).map(a=>{const ts=live.filter(t=>t.area===a.id&&!t.start);if(!ts.length)return'';
-  return `<h3><span class="dot" style="background:${e(a.color)}"></span>${e(a.name)}</h3><ul>${ts.map(t=>`<li>☐ ${e(t.name)}</li>`).join('')}</ul>`}).join('');
+  return `<div class="grp"><h3><span class="dot" style="background:${e(a.color)}"></span>${e(a.name)}</h3><ul>${ts.map(t=>`<li>☐ ${e(t.name)}</li>`).join('')}</ul></div>`}).join('');
+ const nWait=live.filter(t=>!t.start).length;
  const title="Today's list · "+today.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
  return {title,html:`<!doctype html><html><head><meta charset="utf-8"><title>${e(title)}</title><style>
- body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#141820;margin:0;padding:24px;font-size:13px}
+ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#141820;margin:0;padding:0;font-size:13px;width:960px}
  h1{font-size:22px;margin:0 0 2px}h2{font-size:16px;margin:22px 0 8px;border-bottom:2px solid #141820;padding-bottom:4px}h3{font-size:14px;margin:14px 0 4px}
  .sub{color:#5b6472;margin:0 0 6px}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#5b6472;border-bottom:1px solid #c9ced6;padding:6px 6px}
  td{border-bottom:1px solid #e3e6ea;padding:8px 6px;vertical-align:top}td.box{width:18px;font-size:16px}.late{color:#c62828}.pr{color:#c46a00;font-weight:700;font-size:12px}
  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- ul{margin:0 0 4px;padding-left:4px;list-style:none}li{padding:3px 0}.foot{margin-top:22px;color:#8a919c;font-size:11px}
- @page{margin:14mm}</style></head><body><h1>${e(title)}</h1><p class="sub">${rows.length?rows.length+(rows.length===1?' task':' tasks')+' on the chart today':'Nothing on the chart today'}${rows.some(r=>r.late)?' · '+rows.filter(r=>r.late).length+' late':''}</p>
- ${rows.length?`<table><thead><tr><th></th><th>Task</th><th>Project</th><th>Started</th><th>Scheduled finish</th><th>Status</th></tr></thead><tbody>${rows.map(r=>r.html).join('')}</tbody></table>`:''}
- ${waiting?`<h2>Waiting to be planned</h2>${waiting}`:''}
- <p class="foot">Printed ${new Date().toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} from TS3D Planner</p></body></html>`}}
-prBtn.onclick=()=>{const {title,html}=todayListHTML();const nat=window.webkit?.messageHandlers?.print;
- if(nat){nat.postMessage(JSON.stringify({title,html}));return}
- if(window.webkit?.messageHandlers?.dictate){say('Printing from the phone app needs the next app update from TestFlight. It works now on your computer.',5000);return}
- const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
- const d=f.contentDocument;d.open();d.write(html);d.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(_){say('Could not open printing here.')}setTimeout(()=>f.remove(),60000)},250)};
+ ul{margin:0 0 4px;padding-left:4px;list-style:none}li{padding:3px 0}.foot{margin-top:16px;color:#8a919c;font-size:11px}
+ .wait{column-gap:20px}.wait.two{column-count:2}.wait .grp{break-inside:avoid;-webkit-column-break-inside:avoid}
+ .cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:26px;align-items:start}.cols h2{margin-top:6px}
+ .pg{width:960px;height:700px;overflow:hidden;position:relative;break-inside:avoid}.pgi{transform-origin:0 0;width:960px}
+ @page{size:letter landscape;margin:0.5in}@media print{html,body{margin:0}}</style></head><body><div class="pg"><div class="pgi"><h1>${e(title)}</h1><p class="sub">${rows.length?rows.length+(rows.length===1?' task':' tasks')+' on the chart today':'Nothing on the chart today'}${rows.some(r=>r.late)?' · '+rows.filter(r=>r.late).length+' late':''}</p>
+ <div class="cols"><div><h2>On for today</h2>${rows.length?`<table><thead><tr><th></th><th>Task</th><th>Project</th><th>Started</th><th>Scheduled finish</th><th>Status</th></tr></thead><tbody>${rows.map(r=>r.html).join('')}</tbody></table>`:'<p class="sub">Nothing scheduled for today.</p>'}</div>
+ <div><h2>Waiting to be planned</h2>${waiting?`<div class="wait ${nWait>18?'two':''}">${waiting}</div>`:'<p class="sub">Nothing waiting.</p>'}</div></div>
+ <p class="foot">Printed ${new Date().toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} from TS3D Planner</p></div></div></body></html>`}}
+// landscape letter, 0.5 in margins: 10 x 7.5 in = 960 x 720 px. Shrink the page to fit when it's long, so it's always one page.
+// Always one landscape page: today's list on the left, everything waiting on the right, shrunk to fit when it's long.
+function fitToPage(html){return new Promise(ok=>{const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-10000px;top:0;width:960px;height:720px;border:0;visibility:hidden';document.body.appendChild(f);
+ const d=f.contentDocument;d.open();d.write(html);d.close();setTimeout(()=>{const PH=700,x=d.querySelector('.pgi');let z=1;
+  for(let k=0;k<5;k++){x.style.width=(960/z)+'px';const h=x.scrollHeight;const nz=Math.min(1,PH/h);if(nz>=z-0.003)break;z=nz}
+  if(z<1)x.style.transform=`scale(${z.toFixed(4)})`;else x.style.width='960px';
+  ok({out:'<!doctype html>'+d.documentElement.outerHTML,f,d})},150)})}
+prBtn.onclick=async()=>{const {title,html}=todayListHTML();const nat=window.webkit?.messageHandlers?.print;
+ if(!nat&&window.webkit?.messageHandlers?.dictate){say('Printing from the phone app needs the next app update from TestFlight. It works now on your computer.',5000);return}
+ const {out,f}=await fitToPage(html);
+ if(nat){f.remove();nat.postMessage(JSON.stringify({title,html:out,landscape:true}));return}
+ setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(_){say('Could not open printing here.')}setTimeout(()=>f.remove(),60000)},250)};
 
 // number boxes: caret goes after the number, and a Done bar sits above the phone keypad
 const doneBar=document.createElement('div');doneBar.id='kbdone';doneBar.hidden=true;doneBar.innerHTML='<button type="button">Done</button>';document.body.appendChild(doneBar);
