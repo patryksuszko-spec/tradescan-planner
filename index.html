@@ -699,11 +699,12 @@ function todayListHTML(){const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&
  <div><h2>Waiting to be planned</h2>${waiting?`<div class="wait ${nWait>18?'two':''}">${waiting}</div>`:'<p class="sub">Nothing waiting.</p>'}</div></div>
  <p class="foot">Printed ${new Date().toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} from TS3D Planner</p></div></div></body></html>`}}
 // landscape letter, 0.5 in margins: 10 x 7.5 in = 960 x 720 px. Shrink the page to fit when it's long, so it's always one page.
-// Always one landscape page: today's list on the left, everything waiting on the right, shrunk to fit when it's long.
+// Always one landscape page (10 x 7.5 in inside 0.5 in margins = 960 x 720 px): today's list on the left,
+// everything waiting on the right, scaled up or down so it fills the sheet.
 function fitToPage(html){return new Promise(ok=>{const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-10000px;top:0;width:960px;height:720px;border:0;visibility:hidden';document.body.appendChild(f);
- const d=f.contentDocument;d.open();d.write(html);d.close();setTimeout(()=>{const PH=700,x=d.querySelector('.pgi');let z=1;
-  for(let k=0;k<5;k++){x.style.width=(960/z)+'px';const h=x.scrollHeight;const nz=Math.min(1,PH/h);if(nz>=z-0.003)break;z=nz}
-  if(z<1)x.style.transform=`scale(${z.toFixed(4)})`;else x.style.width='960px';
+ const d=f.contentDocument;d.open();d.write(html);d.close();setTimeout(()=>{const PW=960,PH=690,x=d.querySelector('.pgi');let z=1;
+  const fits=z=>{x.style.width=(PW/z)+'px';return x.scrollHeight*z<=PH};let lo=0.2,hi=1.7;if(fits(hi))lo=hi;else for(let k=0;k<14;k++){const m=(lo+hi)/2;if(fits(m))lo=m;else hi=m}z=lo;
+  x.style.width=(PW/z)+'px';x.style.transform=`scale(${z.toFixed(4)})`;
   ok({out:'<!doctype html>'+d.documentElement.outerHTML,f,d})},150)})}
 prBtn.onclick=async()=>{const {title,html}=todayListHTML();const nat=window.webkit?.messageHandlers?.print;
  if(!nat&&window.webkit?.messageHandlers?.dictate){say('Printing from the phone app needs the next app update from TestFlight. It works now on your computer.',5000);return}
