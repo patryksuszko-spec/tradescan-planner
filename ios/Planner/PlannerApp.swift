@@ -214,27 +214,51 @@ final class DailyReminders: NSObject, WKScriptMessageHandler {
     }
 }
 
-// Print today's list. The page hands over a small printable page; this opens the
-// iPhone/iPad print screen (AirPrint printer, or Save to Files as a PDF from its share button).
-final class Printer: NSObject, WKScriptMessageHandler {
+// Print today's list. The page hands over a one-page printable sheet; it is laid out in a hidden
+// web view the size of a landscape page, then the iPhone/iPad print screen opens
+// (AirPrint printer, or Save to Files as a PDF from its share button).
+final class Printer: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     weak var webView: WKWebView?
+    private var sheet: WKWebView?
+    private var title = "Today's list"
+    private var landscape = true
+
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let text = message.body as? String, let data = text.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let html = obj["html"] as? String else { return }
-        let info = UIPrintInfo(dictionary: nil)
-        info.outputType = .general
-        info.jobName = (obj["title"] as? String) ?? "Today's list"
-        info.orientation = (obj["landscape"] as? Bool ?? false) ? .landscape : .portrait
-        let formatter = UIMarkupTextPrintFormatter(markupText: html)
-        formatter.perPageContentInsets = UIEdgeInsets(top: 36, left: 36, bottom: 36, right: 36)
-        let pc = UIPrintInteractionController.shared
-        pc.printInfo = info
-        pc.printFormatter = formatter
-        if UIDevice.current.userInterfaceIdiom == .pad, let v = webView {
-            pc.present(from: CGRect(x: 60, y: v.bounds.height - 60, width: 1, height: 1), in: v, animated: true, completionHandler: nil)
-        } else {
-            pc.present(animated: true, completionHandler: nil)
+        title = (obj["title"] as? String) ?? "Today's list"
+        landscape = obj["landscape"] as? Bool ?? true
+        sheet?.removeFromSuperview()
+        let v = WKWebView(frame: CGRect(x: 0, y: 0, width: 960, height: 720))
+        v.alpha = 0.01
+        v.isUserInteractionEnabled = false
+        v.navigationDelegate = self
+        webView?.addSubview(v)
+        sheet = v
+        v.loadHTMLString(html, baseURL: nil)
+    }
+
+    func webView(_ v: WKWebView, didFinish navigation: WKNavigation!) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self = self, v === self.sheet else { return }
+            let info = UIPrintInfo(dictionary: nil)
+            info.outputType = .general
+            info.jobName = self.title
+            info.orientation = self.landscape ? .landscape : .portrait
+            let formatter = v.viewPrintFormatter()
+            formatter.perPageContentInsets = UIEdgeInsets(top: 36, left: 36, bottom: 36, right: 36)
+            let pc = UIPrintInteractionController.shared
+            pc.printInfo = info
+            pc.printFormatter = formatter
+            let done: UIPrintInteractionController.CompletionHandler = { [weak self] _, _, _ in
+                self?.sheet?.removeFromSuperview(); self?.sheet = nil
+            }
+            if UIDevice.current.userInterfaceIdiom == .pad, let host = self.webView {
+                pc.present(from: CGRect(x: 60, y: host.bounds.height - 60, width: 1, height: 1), in: host, animated: true, completionHandler: done)
+            } else {
+                pc.present(animated: true, completionHandler: done)
+            }
         }
     }
 }
