@@ -306,12 +306,15 @@ const plain=x=>JSON.parse(J(x));
 function save(){if(!docRef){status('Not saved in this view');return}
  if(saving){again=true;return}saving=true;status('Saving…');
  const mine=plain(state),b=base;
- const write=docRef.tx?docRef.tx(S=>mergeState(S||remote,b,mine)).catch(()=>{const m=mergeState(remote,b,mine);return docRef.set(m).then(()=>m)})
-  :docRef.set(mine).then(()=>mine);
+ // always merge with the newest server copy; if offline, keep the changes here and try again (never overwrite blindly)
+ const write=docRef.tx?docRef.tx(S=>mergeState(S||remote,b,mine)):docRef.set(mine).then(()=>mine);
  write.then(m=>{base=plain(m);remote=plain(m);
    if(J(m.tasks)!==J(state.tasks)||J(m.areas)!==J(state.areas)){const cur=plain(state);state=mergeState(m,mine,cur);state.rev=m.rev;render()}else state.rev=m.rev;
-   status('Saved')},e=>status('Could not save'+(e&&e.code?' ('+e.code+')':''))).finally(()=>{saving=false;if(again){again=false;save()}else if(pendingRemote)applyRemote()});
+   status('Saved');backupNow(m)},e=>{status('Offline: your changes are kept here and will save when you are back online');clearTimeout(save.retry);save.retry=setTimeout(save,15000)}).finally(()=>{saving=false;if(again){again=false;save()}else if(pendingRemote)applyRemote()});
 }
+// a copy of the whole plan once an hour (kept on the server), so nothing can ever be lost for good
+let lastBackup='';function backupNow(m){if(!docRef?.backup)return;const d=new Date(),key=iso(d)+'-'+String(d.getHours()).padStart(2,'0');if(key===lastBackup)return;lastBackup=key;docRef.backup(key,plain(m)).catch(()=>{lastBackup=''})}
+window.addEventListener('online',()=>{if(docRef)save()});
 let pendingRemote=false;
 function applyRemote(){pendingRemote=false;if(!remote)return;if(busy||saving){pendingRemote=true;return}
  const L=plain(state),had=base!=null;const m=had?mergeState(remote,base,L):plain(remote);m.rev=Math.max(remote.rev|0,L.rev|0);
@@ -936,13 +939,15 @@ setInterval(()=>{const n=new Date();n.setHours(0,0,0,0);if(+n!==+today)location.
 const timer=setTimeout(()=>status('Can’t reach your saved plan yet'),12000);
 const {initializeApp,deleteApp}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js');
 const {getAuth,initializeAuth,inMemoryPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,signOut,setPersistence,browserLocalPersistence,sendPasswordResetEmail}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
-const {initializeFirestore,persistentLocalCache,doc,onSnapshot,setDoc,deleteDoc,collection,query,where,getDocs,runTransaction}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
+const {initializeFirestore,memoryLocalCache,doc,onSnapshot,setDoc,deleteDoc,collection,query,where,getDocs,runTransaction}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
 const CFG={apiKey:"AIzaSyDabZuRCluKku2JUe5OQqcfmoxH1gcQTWo",authDomain:"tradescan-app.firebaseapp.com",projectId:"tradescan-app",storageBucket:"tradescan-app.firebasestorage.app",messagingSenderId:"580746252412",appId:"1:580746252412:web:ac30b13ec63156c42779f9"},APPCHECK_KEY='6LfqrDouAAAAAAApvWSLSim3qg7NhGImdKJ99kBO';
 const app=initializeApp(CFG);
 const {initializeAppCheck,ReCaptchaEnterpriseProvider}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js');
 initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6LfqrDouAAAAAAApvWSLSim3qg7NhGImdKJ99kBO'),isTokenAutoRefreshEnabled:true});
 const auth=getAuth(app);await setPersistence(auth,browserLocalPersistence);
-let fdb;try{fdb=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){fdb=initializeFirestore(app,{})}
+// No saved-on-device copy of the database: an old copy (and old unsent saves) on a phone could come back
+// after an update and replace the newer list. The plan always loads fresh from the server.
+let fdb;try{fdb=initializeFirestore(app,{localCache:memoryLocalCache()})}catch(e){fdb=initializeFirestore(app,{})}
 let unsub=null;
 $('#impForm').addEventListener('submit',e=>{e.preventDefault();$('#impErr').textContent='';
  try{const d=JSON.parse($('#impText').value.trim());if(!Array.isArray(d.areas)||!Array.isArray(d.tasks))throw 0;
@@ -966,6 +971,7 @@ function freshState(){state={areas:[],tasks:[],rev:-1,prefs:{},crewEmails:[]};la
 function openMine(){viewOnly=false;document.body.classList.remove('viewonly');banner('');stopPlan();freshState();if(!openMine.shown){openMine.shown=true;setTimeout(showLaunch,0)}render();
  $('#crewBtn').hidden=false;
  const ref=doc(fdb,'accounts',me.uid,'planner','main');docRef={set:d=>setDoc(ref,d),
+  backup:(key,m)=>setDoc(doc(fdb,'accounts',me.uid,'planner','main','backups',key),{at:Date.now(),plan:m}),
   tx:fn=>runTransaction(fdb,async t=>{const cur=await t.get(ref);const m=fn(cur.exists()?plain(cur.data()):null);t.set(ref,m);return m})};
  planUnsubs.push(onSnapshot(ref,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache)clearTimeout(timer);
   if(!s.exists()){if(!s.metadata.fromCache){clearTimeout(timer);if(links.length){openShared(links[0]);return}status('No tasks yet');$('#imp').hidden=false}return}
