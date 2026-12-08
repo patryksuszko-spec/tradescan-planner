@@ -271,10 +271,46 @@ const fmtDur=ms=>{if(!(ms>=0))return'—';const m=Math.floor(ms/6e4),d=Math.floo
  return (d?d+(d===1?' day ':' days '):'')+(d||h?h+' h ':'')+mi+' min'};
 const fmtAt=ms=>ms?new Date(ms).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
 function commit(){if(viewOnly){render();return}stamp();state.rev=(state.rev|0)+1;render();save()}
+// ---- sync between devices ----
+// Every device keeps `base`: the last copy it got from (or wrote to) the server. When it saves or hears
+// from the server, it works out what changed on this device since `base` (added, edited, removed or
+// reordered tasks and projects) and lays only those changes on top of the newest server copy.
+// So a task added on the iPhone and another added on the iPad at the same moment both survive.
+let base=null,remote=null;
+const J=o=>JSON.stringify(o);
+function mergeList(S=[],B=[],L=[]){const bm=new Map(B.map(x=>[x.id,J(x)])),lm=new Map(L.map(x=>[x.id,x]));
+ const out=new Map(S.map(x=>[x.id,x]));
+ for(const x of L){if(!bm.has(x.id)||bm.get(x.id)!==J(x))out.set(x.id,x)}       // added or edited here
+ for(const id of bm.keys())if(!lm.has(id))out.delete(id);                         // removed here
+ const sOrder=S.map(x=>x.id),lOrder=L.map(x=>x.id),bOrder=B.map(x=>x.id);
+ const order=J(lOrder.filter(id=>bm.has(id)))!==J(bOrder.filter(id=>lm.has(id)))?lOrder:sOrder; // reordered here?
+ const res=[],seen=new Set();for(const id of order)if(out.has(id)&&!seen.has(id)){res.push(out.get(id));seen.add(id)}
+ // anything new from the other device goes where that device put it
+ for(let i=0;i<S.length;i++){const id=S[i].id;if(out.has(id)&&!seen.has(id)){const prev=i?res.findIndex(x=>x.id===S[i-1].id):-1;res.splice(prev+1,0,out.get(id));seen.add(id)}}
+ for(const [id,x] of out)if(!seen.has(id))res.unshift(x);
+ return res}
+function mergeState(S,B,L){S=S||{};B=B||{areas:[],tasks:[],prefs:{},crewEmails:[]};
+ const pick=k=>J(L[k]??null)!==J(B[k]??null)?L[k]:S[k];
+ return {areas:mergeList(S.areas||[],B.areas||[],L.areas||[]),tasks:mergeList(S.tasks||[],B.tasks||[],L.tasks||[]),
+  prefs:pick('prefs')||{},crewEmails:pick('crewEmails')||[],rev:Math.max(S.rev|0,L.rev|0)+1}}
+const plain=x=>JSON.parse(J(x));
 function save(){if(!docRef){status('Not saved in this view');return}
  if(saving){again=true;return}saving=true;status('Saving…');
- docRef.set(JSON.parse(JSON.stringify(state))).then(()=>status('Saved'),e=>status('Could not save'+(e&&e.code?' ('+e.code+')':''))).finally(()=>{saving=false;if(again){again=false;save()}});
+ const mine=plain(state),b=base;
+ const write=docRef.tx?docRef.tx(S=>mergeState(S||remote,b,mine)).catch(()=>{const m=mergeState(remote,b,mine);return docRef.set(m).then(()=>m)})
+  :docRef.set(mine).then(()=>mine);
+ write.then(m=>{base=plain(m);remote=plain(m);
+   if(J(m.tasks)!==J(state.tasks)||J(m.areas)!==J(state.areas)){const cur=plain(state);state=mergeState(m,mine,cur);state.rev=m.rev;render()}else state.rev=m.rev;
+   status('Saved')},e=>status('Could not save'+(e&&e.code?' ('+e.code+')':''))).finally(()=>{saving=false;if(again){again=false;save()}else if(pendingRemote)applyRemote()});
 }
+let pendingRemote=false;
+function applyRemote(){pendingRemote=false;if(!remote)return;if(busy||saving){pendingRemote=true;return}
+ const L=plain(state),had=base!=null;const m=had?mergeState(remote,base,L):plain(remote);m.rev=Math.max(remote.rev|0,L.rev|0);
+ const localEdits=had&&(J(m.tasks)!==J(remote.tasks)||J(m.areas)!==J(remote.areas));
+ base=plain(remote);
+ state={areas:m.areas,tasks:m.tasks,rev:m.rev,prefs:m.prefs||{},crewEmails:Array.isArray(m.crewEmails)?m.crewEmails:[]};render();rollOver();applyOwnFinished();
+ if(localEdits)save();
+ if(!landed){landed=true;requestAnimationFrame(()=>requestAnimationFrame(goToday))}}
 
 function renderList(){
  const L=$('#list');
@@ -465,7 +501,7 @@ document.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.pid)return;D.
  const d=dayAt(e.clientX,e.clientY),ar=areaAt(e.clientX,e.clientY);
  $('#tl').classList.toggle('target',d!=null);document.querySelectorAll('.area.target').forEach(x=>x!==ar&&x.classList.remove('target'));ar&&ar.classList.add('target');
  showDrop(d)});
-function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;clearTimeout(d0.hold);
+function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;if(pendingRemote)setTimeout(applyRemote,0);clearTimeout(d0.hold);
  document.querySelectorAll('.target').forEach(x=>x.classList.remove('target'));
  if(d0.g)d0.g.remove();d0.el.classList.remove('src');stopScroll();
  if(!d0.on){if(e.type==='pointerup')openDlg(d0.t,d0.kind==='bar');return}
@@ -813,7 +849,7 @@ document.addEventListener('pointermove',e=>{if(!P||e.pointerId!==P.pid)return;P.
  if(!P.on){if(Math.abs(e.clientY-P.y0)<6)return;pLift()}
  e.preventDefault();pMove();
  if(e.clientY<70)window.scrollBy(0,-14);else if(e.clientY>innerHeight-70)window.scrollBy(0,14)});
-function pup(e){if(!P||e.pointerId!==P.pid)return;const p=P;P=null;busy=false;clearTimeout(p.hold);if(!p.on)return;
+function pup(e){if(!P||e.pointerId!==P.pid)return;const p=P;P=null;busy=false;if(pendingRemote)setTimeout(applyRemote,0);clearTimeout(p.hold);if(!p.on)return;
  noClick=true;setTimeout(()=>noClick=false,0);
  const to=p.el.getBoundingClientRect(),g=p.g;g.style.transition='transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s';
  g.style.transform=`translateY(${to.top-p.r.top}px)`;g.style.boxShadow='none';
@@ -865,7 +901,7 @@ setInterval(()=>{const n=new Date();n.setHours(0,0,0,0);if(+n!==+today)location.
 const timer=setTimeout(()=>status('Can’t reach your saved plan yet'),12000);
 const {initializeApp,deleteApp}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js');
 const {getAuth,initializeAuth,inMemoryPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,signOut,setPersistence,browserLocalPersistence,sendPasswordResetEmail}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
-const {initializeFirestore,persistentLocalCache,doc,onSnapshot,setDoc,deleteDoc,collection,query,where,getDocs}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
+const {initializeFirestore,persistentLocalCache,doc,onSnapshot,setDoc,deleteDoc,collection,query,where,getDocs,runTransaction}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
 const CFG={apiKey:"AIzaSyDabZuRCluKku2JUe5OQqcfmoxH1gcQTWo",authDomain:"tradescan-app.firebaseapp.com",projectId:"tradescan-app",storageBucket:"tradescan-app.firebasestorage.app",messagingSenderId:"580746252412",appId:"1:580746252412:web:ac30b13ec63156c42779f9"},APPCHECK_KEY='6LfqrDouAAAAAAApvWSLSim3qg7NhGImdKJ99kBO';
 const app=initializeApp(CFG);
 const {initializeAppCheck,ReCaptchaEnterpriseProvider}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js');
@@ -891,17 +927,17 @@ const stopPlan=()=>{planUnsubs.forEach(f=>{try{f()}catch(_){}});planUnsubs=[]};
 const emailOf=u=>(u?.email||'').trim().toLowerCase();
 function banner(text){let b=$('#viewBanner');if(!text){b?.remove();return}
  if(!b){b=document.createElement('div');b.id='viewBanner';b.className='viewbanner';$('#list').before(b)}b.textContent=text}
-function freshState(){state={areas:[],tasks:[],rev:-1,prefs:{},crewEmails:[]};landed=false}
+function freshState(){state={areas:[],tasks:[],rev:-1,prefs:{},crewEmails:[]};landed=false;base=null;remote=null;pendingRemote=false}
 function openMine(){viewOnly=false;document.body.classList.remove('viewonly');banner('');stopPlan();freshState();render();
  $('#crewBtn').hidden=false;
- const ref=doc(fdb,'accounts',me.uid,'planner','main');docRef={set:d=>setDoc(ref,d)};
+ const ref=doc(fdb,'accounts',me.uid,'planner','main');docRef={set:d=>setDoc(ref,d),
+  tx:fn=>runTransaction(fdb,async t=>{const cur=await t.get(ref);const m=fn(cur.exists()?plain(cur.data()):null);t.set(ref,m);return m})};
  planUnsubs.push(onSnapshot(ref,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache)clearTimeout(timer);
   if(!s.exists()){if(!s.metadata.fromCache){clearTimeout(timer);if(links.length){openShared(links[0]);return}status('No tasks yet');$('#imp').hidden=false}return}
   $('#imp').hidden=true;
   const d=s.data();
-  if(busy||saving||s.metadata.hasPendingWrites){return}
-  if(d&&Array.isArray(d.areas)&&(d.rev??0)>=(state.rev??-1)){const c=JSON.parse(JSON.stringify(d));
-   state={areas:c.areas,tasks:Array.isArray(c.tasks)?c.tasks:[],rev:c.rev??0,prefs:c.prefs||{},crewEmails:Array.isArray(c.crewEmails)?c.crewEmails:[]};render();rollOver();applyOwnFinished();if(!landed){landed=true;requestAnimationFrame(()=>requestAnimationFrame(goToday))}}
+  if(s.metadata.hasPendingWrites)return;
+  if(d&&Array.isArray(d.areas)){remote=plain({areas:d.areas,tasks:Array.isArray(d.tasks)?d.tasks:[],rev:d.rev??0,prefs:d.prefs||{},crewEmails:Array.isArray(d.crewEmails)?d.crewEmails:[]});applyRemote()}
   status(s.metadata.fromCache?'Offline: changes will sync':'Saved')},e=>{clearTimeout(timer);status('Could not load ('+(e.code||'error')+')')}));
  // tasks your crew marked finished arrive here; fold them into the plan, then clear them
  planUnsubs.push(onSnapshot(collection(ref,'finished'),s=>{ownFinished=s.docs;applyOwnFinished()},()=>{}));
