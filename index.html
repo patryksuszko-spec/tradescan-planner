@@ -87,7 +87,12 @@ body.viewonly #prBtn{display:none!important}
 #lRec{width:min(56vw,240px);height:min(56vw,240px);border-radius:50%;border:0;color:#fff;margin-top:10px;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#6aa8f5,#1a73e8 60%,#1459b8);box-shadow:0 10px 0 #0f4fa8,0 22px 40px rgba(26,115,232,.45);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
 #lRec svg{width:42%;height:42%}#lRec.on{background:radial-gradient(circle at 35% 30%,#ff8a80,#e5352b 60%,#a3241c);box-shadow:0 4px 0 #a3241c,0 0 0 18px rgba(229,53,43,.18),0 0 0 36px rgba(229,53,43,.08);transform:translateY(6px)}
 .lhint{font-weight:800;font-size:17px;text-align:center;min-height:24px}#lDone{list-style:none;margin:0;padding:0;width:100%;max-height:20vh;overflow-y:auto;font-size:15px;color:var(--mute)}#lDone li{padding:6px 2px;border-bottom:1px solid var(--line)}
-#lEnter{margin-top:12px;font:800 17px Figtree,sans-serif;padding:14px 26px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 3px 0 var(--line)}
+#lbot{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:nowrap;margin-top:12px;width:100%}#lbot>button{margin-top:0;white-space:nowrap}@media(max-width:420px){#lbot>button{font-size:15px;padding:13px 16px}}
+#lAwake{font:800 15px Figtree,sans-serif;padding:14px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 3px 0 var(--line);display:flex;align-items:center;gap:8px}
+#lAwake.on{background:#1e8e3e;border-color:#1e8e3e;color:#fff;box-shadow:0 3px 0 #0f6a2a}
+#lDim{position:fixed;inset:0;z-index:1600;background:#000;opacity:.88;transition:opacity .6s}#lDim[hidden]{display:none}
+#lDim span{position:absolute;left:0;right:0;bottom:calc(40px + env(safe-area-inset-bottom));text-align:center;color:#666;font:700 15px Figtree,sans-serif}
+#lEnter{font:800 17px Figtree,sans-serif;padding:14px 26px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 3px 0 var(--line)}
 body.launching #mic,body.launching #prBtn{display:none!important}
 #mic[hidden]{display:none!important}
 #mic{position:fixed;z-index:999;width:64px;height:64px;border-radius:50%;border:0;color:#fff;display:grid;place-items:center;background:linear-gradient(180deg,#4b93f0,#1a73e8);box-shadow:0 4px 0 #0f4fa8,0 10px 24px rgba(26,115,232,.45);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
@@ -771,15 +776,26 @@ launch.innerHTML=`<div class="lwrap"><div class="ltitle">TS3D Planner</div><div 
 <textarea id="lText" class="grow" rows="2" readonly placeholder="Your words show up here…"></textarea>
 <button type="button" id="lRec" aria-label="Hold to record a task"><svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15zm6.5-3.5a.75.75 0 0 0-1.5 0 5 5 0 0 1-10 0 .75.75 0 0 0-1.5 0 6.5 6.5 0 0 0 5.75 6.45V20H9a.75.75 0 0 0 0 1.5h6a.75.75 0 0 0 0-1.5h-2.25v-2.05a6.5 6.5 0 0 0 5.75-6.45z"/></svg></button>
 <div class="lhint" id="lHint">Hold to record</div><ul id="lDone"></ul></div>
-<button type="button" id="lEnter">Enter planner ›</button>`;
+<div id="lbot"><button type="button" id="lAwake" aria-pressed="false"><span>☀︎</span><b>Keep awake</b></button><button type="button" id="lEnter">Enter planner ›</button></div><div id="lDim" hidden><span>Screen kept awake · tap to wake</span></div>`;
 document.body.appendChild(launch);
 const lText=launch.querySelector('#lText'),lRec=launch.querySelector('#lRec'),lHint=launch.querySelector('#lHint');let lOn=false;
 function showLaunch(){if(!inApp||viewOnly)return;stopTalk();lText.value='';grow(lText);launch.hidden=false;document.body.classList.add('launching');document.documentElement.classList.add('applaunch')}
-function hideLaunch(){if(talking)stopTalk();launch.hidden=true;document.body.classList.remove('launching');document.documentElement.classList.remove('applaunch');if(dictBox===lText)dictBox=null}
+function hideLaunch(){setAwake(false);if(talking)stopTalk();launch.hidden=true;document.body.classList.remove('launching');document.documentElement.classList.remove('applaunch');if(dictBox===lText)dictBox=null}
 // shown straight away when the app opens; anything recorded before the plan has loaded waits here and is added once it has
 const recQ=[];if(inApp){launch.hidden=false;document.body.classList.add('launching')}
 function flushRecQ(){if(!recQ.length||!docRef)return;const a=inboxArea();while(recQ.length){const n=recQ.pop();state.tasks.unshift({id:uid(),area:a.id,name:n.name,days:1,weekends:true,start:null,due:null,created:iso(today),createdAt:n.at})}open[a.id]=true;commit()}
 launch.querySelector('#lEnter').onclick=hideLaunch;
+// Keep screen awake: only while this opening screen is up and only after the button is pressed. The phone won't auto-lock; after 30 s untouched the screen goes dark (tap to bring it back).
+const lAwake=launch.querySelector('#lAwake'),lDim=launch.querySelector('#lDim');let awakeOn=false,awakeT=0,wlock=null;
+function awakeTick(){clearTimeout(awakeT);if(awakeOn)awakeT=setTimeout(()=>{if(awakeOn&&!talking&&!launch.hidden)lDim.hidden=false},30000)}
+function setAwake(on){awakeOn=!!on;lAwake.classList.toggle('on',awakeOn);lAwake.setAttribute('aria-pressed',awakeOn);lAwake.querySelector('b').textContent=awakeOn?'Staying awake':'Keep awake';if(!awakeOn)lDim.hidden=true;
+ const n=window.webkit?.messageHandlers?.awake;if(n){try{n.postMessage(awakeOn?'on':'off')}catch(_){}}
+ else if(awakeOn){navigator.wakeLock?.request('screen').then(l=>wlock=l).catch(()=>{})}else if(wlock){wlock.release().catch(()=>{});wlock=null}
+ awakeTick()}
+lAwake.onclick=()=>{setAwake(!awakeOn);if(awakeOn)say?.('The phone won’t lock while this screen is open.',3000)};
+lDim.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();lDim.hidden=true;awakeTick()});
+launch.addEventListener('pointerdown',()=>awakeTick(),true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setAwake(false)});
 lRec.addEventListener('pointerdown',e=>{e.preventDefault();try{lRec.setPointerCapture(e.pointerId)}catch(_){}if(talking)return;
  dictBox=lText;lText.value='';grow(lText);lOn=true;lRec.classList.add('on');lHint.textContent='Listening… let go to save';startTalk()});
 const lUp=()=>{if(!lOn)return;lRec.classList.remove('on');stopTalk()};
