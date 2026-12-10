@@ -19,7 +19,7 @@ struct PlannerScreen: View {
     @StateObject private var model = WebModel()
     var body: some View {
         ZStack {
-            Color(red: 0.97, green: 0.97, blue: 0.98).ignoresSafeArea()
+            (model.dark ? Color(white: 0.12) : Color(red: 0.97, green: 0.97, blue: 0.98)).ignoresSafeArea()  // goes dark with the Keep awake dimming
             WebView(model: model)
             if model.failed {
                 VStack(spacing: 14) {
@@ -37,6 +37,7 @@ struct PlannerScreen: View {
 
 final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
     @Published var failed = false
+    @Published var dark = false
     let webView: WKWebView
     private let dictation: Dictation
     private let reminders: DailyReminders
@@ -51,7 +52,8 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
         config.userContentController.add(r, name: "reminders")  // the planner hands over each day's plan
         let pr = Printer()
         config.userContentController.add(pr, name: "print")  // the planner's Print today button
-        config.userContentController.add(Awake(), name: "awake")  // Keep awake button on the opening screen
+        let aw = Awake()
+        config.userContentController.add(aw, name: "awake")  // Keep awake button on the opening screen
         dictation = d
         reminders = r
         printer = pr
@@ -59,6 +61,7 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
         super.init()
         dictation.webView = webView
         printer.webView = webView
+        aw.onDim = { [weak self] d in self?.dark = d }
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = false
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic
@@ -266,6 +269,7 @@ final class Printer: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
 // Keep awake: while the opening screen's button is on, the phone doesn't auto-lock. Off again when leaving that screen or the app.
 final class Awake: NSObject, WKScriptMessageHandler {
+    var onDim: ((Bool) -> Void)?
     override init() {
         super.init()
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
@@ -274,7 +278,15 @@ final class Awake: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        let on = (message.body as? String) == "on"
-        DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = on }
+        let m = message.body as? String ?? ""
+        DispatchQueue.main.async {
+            switch m {
+            case "on": UIApplication.shared.isIdleTimerDisabled = true
+            case "off": UIApplication.shared.isIdleTimerDisabled = false; self.onDim?(false)
+            case "dim": self.onDim?(true)
+            case "undim": self.onDim?(false)
+            default: break
+            }
+        }
     }
 }
