@@ -94,6 +94,7 @@ body.launching #mic,body.launching #prBtn{display:none!important}
 #mic.on{background:linear-gradient(180deg,#ff6b5e,#e5352b);box-shadow:0 4px 0 #a3241c,0 0 0 10px rgba(229,53,43,.25);animation:micpulse 1s ease-in-out infinite}
 @keyframes micpulse{50%{box-shadow:0 4px 0 #a3241c,0 0 0 18px rgba(229,53,43,.12)}}
 @media(prefers-reduced-motion:reduce){#mic.on{animation:none}}
+#mic.big{width:128px;height:128px}#mic.big svg{width:60px;height:60px}#mic.wait{background:linear-gradient(180deg,#9aa4b2,#6b7686);box-shadow:0 4px 0 #4a5361;animation:none}
 #toast{position:fixed;z-index:1001;background:#14171c;color:#fff;font:600 15px system-ui,sans-serif;padding:12px 14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);text-align:center}#toast[hidden]{display:none}
 input.hearing{outline:3px solid #e5352b;outline-offset:2px}
 #kbdone{position:fixed;left:0;z-index:1000;display:flex;justify-content:flex-end;padding:6px 12px;background:#d1d4da;border-top:1px solid #b5b9c1}#kbdone[hidden]{display:none}#kbdone button{font:700 17px system-ui,sans-serif;color:#0a64d8;background:none;border:0;padding:6px 10px}
@@ -827,7 +828,7 @@ $('#cmpText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.
 // blue hold-to-talk button: press and hold, say the task, let go, then press Add
 const mic=document.createElement('button');mic.id='mic';mic.type='button';mic.setAttribute('aria-label','Tap to record a new task for Unassigned, tap again to stop');
 mic.innerHTML='<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11h-2z"/></svg>';
-mic.hidden=false;document.body.appendChild(mic);
+mic.hidden=false;if(!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.dictate)&&matchMedia('(hover:hover) and (pointer:fine)').matches)mic.classList.add('big');document.body.appendChild(mic);
 // quick capture: hold the blue mic anywhere, let go, and the words become a task in Unassigned
 const qpanel=document.createElement('div');qpanel.id='qpanel';qpanel.hidden=true;qpanel.innerHTML='<div class="qhead"><span class="qdot"></span>Recording… tap the mic again to stop</div><textarea id="quickBox" class="grow" rows="2" readonly placeholder="Start talking…"></textarea><div class="qhint">It goes into Unassigned at the top of your list.</div>';document.body.appendChild(qpanel);
 const quickBox=qpanel.querySelector('#quickBox');let quick=false;
@@ -854,15 +855,43 @@ function startTalk(){
   if(dictBox!==quickBox&&(!dictBox||!dictBox.isConnected||!dictBox.offsetParent)){say('Tap the “Add a task…” box in a project first, then hold the blue button.');return}
  if(!quick)toast.hidden=true;dictBase=quick?'':dictBox.value.trim();talking=true;dictBox.classList.add('hearing');if(!quick)dictBox.scrollIntoView({block:'nearest'});navigator.vibrate?.(15);
  if(native()){native().postMessage('start');return}
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){window.__dictErr('Hold-to-talk works in the TS3D Planner app on your iPhone or iPad, and in Chrome on the computer.');return}
- rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;
- rec.onresult=ev=>{let t='';for(const r of ev.results)t+=r[0].transcript;window.__dictText(t.trim())};
- rec.onerror=ev=>{if(ev.error==='not-allowed')window.__dictErr('The microphone is blocked for this page.');};
- rec.onend=()=>window.__dictOff();mic.classList.add('on');try{rec.start()}catch(_){window.__dictOff()}}
-function stopTalk(){if(!talking)return;if(native())native().postMessage('stop');else if(rec){try{rec.stop()}catch(_){}}}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;mic.classList.add('on');
+ const job={done:false,srGot:false,srErr:null,stopping:false};talkJob=job;capStart(job);
+ let skip=false;try{skip=localStorage.getItem('ts3dAsr')==='device'}catch(_){}
+ if(!SR||skip){rec=null;getAsr().catch(()=>{});if(quick)quickBox.placeholder='Listening… tap the mic again when you’re done.';return}
+ rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;const me=rec;
+ rec.onresult=ev=>{let t='';for(const r of ev.results)t+=r[0].transcript;t=t.trim();if(t)job.srGot=true;window.__dictText(t)};
+ rec.onerror=ev=>{job.srErr=ev.error;if(ev.error==='network'||ev.error==='service-not-allowed'||ev.error==='language-not-supported'){try{localStorage.setItem('ts3dAsr','device')}catch(_){}}};
+ rec.onend=()=>{if(rec===me)rec=null;if(job.done)return;
+  if(job.srErr==='not-allowed'&&!job.srGot){capStop(job);job.done=true;window.__dictErr('The microphone is blocked for this page. Click the lock icon by the address and allow the microphone.');return}
+  if(job.stopping||job.srGot){finishTalk(job);return}
+  // the browser's speech service gave up (common in Edge, Firefox and desktop app windows): keep recording, work it out here on the computer when the mic is tapped again
+  getAsr().catch(()=>{});if(quick)quickBox.placeholder='Listening… tap the mic again when you’re done.'};
+ try{rec.start()}catch(_){rec=null}}
+let talkJob=null,asrP=null;
+function getAsr(){return asrP||(asrP=import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2').then(m=>{m.env.allowLocalModels=false;return m.pipeline('automatic-speech-recognition','Xenova/whisper-base.en')}).catch(e=>{asrP=null;throw e}))}
+async function capStart(job){try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+ if(job.done){st.getTracks().forEach(t=>t.stop());return}
+ const ctx=new (window.AudioContext||window.webkitAudioContext)(),src=ctx.createMediaStreamSource(st),pr=ctx.createScriptProcessor(4096,1,1),ch=[];
+ pr.onaudioprocess=e=>ch.push(new Float32Array(e.inputBuffer.getChannelData(0)));src.connect(pr);pr.connect(ctx.destination);job.cap={st,ctx,pr,ch,rate:ctx.sampleRate}}
+ catch(e){job.capErr=e&&e.name||'error'}}
+function capStop(job){const c=job.cap;job.cap=null;if(!c)return null;try{c.pr.disconnect();c.st.getTracks().forEach(t=>t.stop());c.ctx.close()}catch(_){}
+ let n=0;for(const a of c.ch)n+=a.length;const raw=new Float32Array(n);let o=0;for(const a of c.ch){raw.set(a,o);o+=a.length}
+ const k=c.rate/16000,m=Math.floor(n/k),out=new Float32Array(m);for(let i=0;i<m;i++){const x=i*k,j=Math.floor(x),f=x-j;out[i]=raw[j]*(1-f)+(raw[j+1]||0)*f}return out}
+async function finishTalk(job){if(job.done)return;job.done=true;if(rec){const r=rec;rec=null;r.onend=null;try{r.abort()}catch(_){}}
+ const audio=capStop(job);if(quick)quickBox.placeholder='Start talking…';
+ if(job.srGot){window.__dictOff();return}
+ if(!audio){window.__dictErr(job.capErr==='NotAllowedError'?'The microphone is blocked for this page. Click the lock icon by the address and allow the microphone.':'I couldn’t use the microphone on this computer. Check that one is plugged in and not being used by another app.');return}
+ let pk=0;for(let i=0;i<audio.length;i+=4)pk=Math.max(pk,Math.abs(audio[i]));
+ if(audio.length<16000*0.5||pk<0.01){window.__dictOff();return}
+ mic.classList.remove('on');mic.classList.add('wait');if(quick)quickBox.placeholder='Working out what you said…';
+ try{const asr=await getAsr();const r=await asr(audio,{chunk_length_s:30,stride_length_s:5});const t=(r&&r.text||'').replace(/\[[^\]]*\]|\([^)]*\)/g,' ').replace(/\s+/g,' ').trim();window.__dictText(t)}
+ catch(e){mic.classList.remove('wait');window.__dictErr('I couldn’t load the speech engine. Check the internet connection and try again.');return}
+ mic.classList.remove('wait');window.__dictOff()}
+function stopTalk(){if(!talking)return;if(native()){native().postMessage('stop');return}const job=talkJob;if(!job||job.done)return;
+ if(rec){job.stopping=true;try{rec.stop()}catch(_){finishTalk(job)}setTimeout(()=>finishTalk(job),2500)}else finishTalk(job)}
 // tap once to start recording, tap again to stop
-mic.addEventListener('click',e=>{e.preventDefault();if(talking){stopTalk();return}
+mic.addEventListener('click',e=>{e.preventDefault();if(mic.classList.contains('wait')){say('One moment — still working out the last one.');return}if(talking){stopTalk();return}
  const dn=$('#dname');if(!($('#dlg').open&&dictBox===dn)){dictBox=quickBox;quickBox.value='';grow(quickBox);quick=true;toast.hidden=true;qpanel.hidden=false}startTalk()});
 mic.addEventListener('contextmenu',e=>e.preventDefault());
 window.visualViewport?.addEventListener('scroll',placeBar);
