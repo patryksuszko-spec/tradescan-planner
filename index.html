@@ -787,13 +787,14 @@ function flushRecQ(){if(!recQ.length||!docRef)return;const a=inboxArea();while(r
 launch.querySelector('#lEnter').onclick=hideLaunch;
 // Keep screen awake: only while this opening screen is up and only after the button is pressed. The phone won't auto-lock; after 30 s untouched the screen goes dark (tap to bring it back).
 const lAwake=launch.querySelector('#lAwake'),lDim=launch.querySelector('#lDim');let awakeOn=false,awakeT=0,wlock=null;
-function awakeTick(){clearTimeout(awakeT);if(awakeOn)awakeT=setTimeout(()=>{if(awakeOn&&!talking&&!launch.hidden)lDim.hidden=false},30000)}
+function awakeTick(){clearTimeout(awakeT);if(awakeOn)awakeT=setTimeout(()=>{if(awakeOn&&!talking&&!launch.hidden){lDim.hidden=false;awakeMsg('dim')}},30000)}
+function awakeMsg(m){try{window.webkit?.messageHandlers?.awake?.postMessage(m)}catch(_){}}
 function setAwake(on){awakeOn=!!on;lAwake.classList.toggle('on',awakeOn);lAwake.setAttribute('aria-pressed',awakeOn);lAwake.querySelector('b').textContent=awakeOn?'Staying awake':'Keep awake';if(!awakeOn)lDim.hidden=true;
  const n=window.webkit?.messageHandlers?.awake;if(n){try{n.postMessage(awakeOn?'on':'off')}catch(_){}}
  else if(awakeOn){navigator.wakeLock?.request('screen').then(l=>wlock=l).catch(()=>{})}else if(wlock){wlock.release().catch(()=>{});wlock=null}
  awakeTick()}
 lAwake.onclick=()=>{setAwake(!awakeOn);if(awakeOn)say?.('The phone won’t lock while this screen is open.',3000)};
-lDim.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();lDim.hidden=true;awakeTick()});
+lDim.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();lDim.hidden=true;awakeMsg('undim');awakeTick()});
 launch.addEventListener('pointerdown',()=>awakeTick(),true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setAwake(false)});
 lRec.addEventListener('pointerdown',e=>{e.preventDefault();try{lRec.setPointerCapture(e.pointerId)}catch(_){}if(talking)return;
