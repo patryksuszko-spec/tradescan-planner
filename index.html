@@ -1,4 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
+<script>/* in the iPhone/iPad app, hide the planner from the first moment until "Enter planner" is pressed */try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.dictate)document.documentElement.className+=" applaunch"}catch(e){}</script>
+<style>html.applaunch body>*:not(#launch):not(#login){visibility:hidden!important}html.applaunch body{background:#f6f7f9}@media(prefers-color-scheme:dark){html.applaunch body{background:#0f1115}}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1a8cff">
 <style>html,body{margin:0}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}</style>
@@ -322,7 +324,7 @@ function applyRemote(){pendingRemote=false;if(!remote)return;if(busy||saving){pe
  base=plain(remote);
  state={areas:m.areas,tasks:m.tasks,rev:m.rev,prefs:m.prefs||{},crewEmails:Array.isArray(m.crewEmails)?m.crewEmails:[]};render();rollOver();applyOwnFinished();
  if(localEdits)save();
- if(!landed){landed=true;requestAnimationFrame(()=>requestAnimationFrame(goToday))}}
+ if(!landed){landed=true;requestAnimationFrame(()=>requestAnimationFrame(goToday));setTimeout(flushRecQ,0)}}
 
 function renderList(){
  const L=$('#list');
@@ -771,8 +773,11 @@ launch.innerHTML=`<div class="lwrap"><div class="ltitle">TS3D Planner</div><div 
 <button type="button" id="lEnter">Enter planner ›</button>`;
 document.body.appendChild(launch);
 const lText=launch.querySelector('#lText'),lRec=launch.querySelector('#lRec'),lHint=launch.querySelector('#lHint');let lOn=false;
-function showLaunch(){if(!inApp||viewOnly||!me)return;stopTalk();lText.value='';grow(lText);launch.hidden=false;document.body.classList.add('launching')}
-function hideLaunch(){if(talking)stopTalk();launch.hidden=true;document.body.classList.remove('launching');if(dictBox===lText)dictBox=null}
+function showLaunch(){if(!inApp||viewOnly)return;stopTalk();lText.value='';grow(lText);launch.hidden=false;document.body.classList.add('launching');document.documentElement.classList.add('applaunch')}
+function hideLaunch(){if(talking)stopTalk();launch.hidden=true;document.body.classList.remove('launching');document.documentElement.classList.remove('applaunch');if(dictBox===lText)dictBox=null}
+// shown straight away when the app opens; anything recorded before the plan has loaded waits here and is added once it has
+const recQ=[];if(inApp){launch.hidden=false;document.body.classList.add('launching')}
+function flushRecQ(){if(!recQ.length||!docRef)return;const a=inboxArea();while(recQ.length){const n=recQ.pop();state.tasks.unshift({id:uid(),area:a.id,name:n.name,days:1,weekends:true,start:null,due:null,created:iso(today),createdAt:n.at})}open[a.id]=true;commit()}
 launch.querySelector('#lEnter').onclick=hideLaunch;
 lRec.addEventListener('pointerdown',e=>{e.preventDefault();try{lRec.setPointerCapture(e.pointerId)}catch(_){}if(talking)return;
  dictBox=lText;lText.value='';grow(lText);lOn=true;lRec.classList.add('on');lHint.textContent='Listening… let go to save';startTalk()});
@@ -780,7 +785,7 @@ const lUp=()=>{if(!lOn)return;lRec.classList.remove('on');stopTalk()};
 lRec.addEventListener('pointerup',lUp);lRec.addEventListener('pointercancel',lUp);lRec.addEventListener('contextmenu',e=>e.preventDefault());
 setTimeout(()=>{const off=window.__dictOff;window.__dictOff=()=>{const was=lOn;lOn=false;off();lRec.classList.remove('on');
  if(was){const v=lText.value.replace(/\s+/g,' ').trim();if(dictBox===lText)dictBox=null;
-  if(v&&!viewOnly){const a=inboxArea(),name=v.charAt(0).toUpperCase()+v.slice(1);state.tasks.unshift({id:uid(),area:a.id,name,days:1,weekends:true,start:null,due:null,created:iso(today),createdAt:Date.now()});open[a.id]=true;commit();
+  if(v&&!viewOnly){const name=v.charAt(0).toUpperCase()+v.slice(1);if(!docRef||!landed)recQ.push({name,at:Date.now()});else{const a=inboxArea();state.tasks.unshift({id:uid(),area:a.id,name,days:1,weekends:true,start:null,due:null,created:iso(today),createdAt:Date.now()});open[a.id]=true;commit()}
    const li=document.createElement('li');li.textContent='✓ '+name;$('#lDone').prepend(li);lHint.textContent='Saved to Unassigned. Hold again for the next one.';navigator.vibrate?.(30)}
   else lHint.textContent="I didn't catch that. Hold the button while you talk."}}},0);
 // show it when the app opens, and when you come back to it after a while
@@ -968,7 +973,7 @@ const emailOf=u=>(u?.email||'').trim().toLowerCase();
 function banner(text){let b=$('#viewBanner');if(!text){b?.remove();return}
  if(!b){b=document.createElement('div');b.id='viewBanner';b.className='viewbanner';$('#list').before(b)}b.textContent=text}
 function freshState(){state={areas:[],tasks:[],rev:-1,prefs:{},crewEmails:[]};landed=false;base=null;remote=null;pendingRemote=false}
-function openMine(){viewOnly=false;document.body.classList.remove('viewonly');banner('');stopPlan();freshState();if(!openMine.shown){openMine.shown=true;setTimeout(showLaunch,0)}render();
+function openMine(){viewOnly=false;document.body.classList.remove('viewonly');banner('');stopPlan();freshState();render();
  $('#crewBtn').hidden=false;
  const ref=doc(fdb,'accounts',me.uid,'planner','main');docRef={set:d=>setDoc(ref,d),
   backup:(key,m)=>setDoc(doc(fdb,'accounts',me.uid,'planner','main','backups',key),{at:Date.now(),plan:m}),
@@ -1043,7 +1048,7 @@ async function inviteAccount(em){const a2app=initializeApp(CFG,'invite-'+Date.no
 
 onAuthStateChanged(auth,async user=>{
  stopPlan();me=user;window.__acctEmail=user?.email||'';links=[];
- $('#login').hidden=!!user;$('#signout').hidden=!user;$('#crewBtn').hidden=true;$('#planSel').hidden=true;
+ $('#login').hidden=!!user;if(!user&&inApp)hideLaunch();$('#signout').hidden=!user;$('#crewBtn').hidden=true;$('#planSel').hidden=true;
  if(!user){clearTimeout(timer);status('Signed out');docRef=null;viewOnly=false;document.body.classList.remove('viewonly');banner('');return}
  try{const q=await getDocs(query(collection(fdb,'crewLinks'),where('email','==',emailOf(user))));links=q.docs.map(d=>d.data())}catch(_){links=[]}
  fillPlanSel();let pick='mine';try{pick=localStorage.getItem('tsPlan')||'mine'}catch(_){}
