@@ -51,6 +51,7 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
         config.userContentController.add(r, name: "reminders")  // the planner hands over each day's plan
         let pr = Printer()
         config.userContentController.add(pr, name: "print")  // the planner's Print today button
+        config.userContentController.add(Awake(), name: "awake")  // Keep awake button on the opening screen
         dictation = d
         reminders = r
         printer = pr
@@ -260,5 +261,20 @@ final class Printer: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
                 pc.present(animated: true, completionHandler: done)
             }
         }
+    }
+}
+
+// Keep awake: while the opening screen's button is on, the phone doesn't auto-lock. Off again when leaving that screen or the app.
+final class Awake: NSObject, WKScriptMessageHandler {
+    override init() {
+        super.init()
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            UIApplication.shared.isIdleTimerDisabled = false
+        }
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        let on = (message.body as? String) == "on"
+        DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = on }
     }
 }
