@@ -361,7 +361,11 @@ function renderTL(){
   h+=`<div class="dh ${we?'we':''} ${td?'td':''} ${mo?'mo':''}" style="width:${DAYW}px">${d.toLocaleDateString(undefined,{weekday:'narrow'})}<b>${d.getDate()}</b>${d.getDate()===1||i===0?d.toLocaleDateString(undefined,{month:'short'}):'&nbsp;'}</div>`;
   if(we||td)bg+=`<div class="colbg ${td?'td':'we'}" style="left:${i*DAYW}px;width:${DAYW}px"></div>`}
  $('#dayhead').innerHTML=h;
- const placed=state.tasks.filter(t=>t.start&&!t.status&&!areaOf(t.area).archived).map(t=>({t,se:span(t)})).sort((a,b)=>a.se[0]-b.se[0]);
+ let placed=state.tasks.filter(t=>t.start&&!t.status&&!areaOf(t.area).archived).map(t=>({t,se:span(t)})).sort((a,b)=>a.se[0]-b.se[0]);
+ // bars with exactly the same start and finish sit together, grouped by project colour (in the Projects list order)
+ {const ai=id=>{const i=state.areas.findIndex(x=>x.id===id);return i<0?1e9:i},seen=new Map(),out=[];
+  for(const p of placed){const k=p.se[0]+'_'+p.se[1];if(!seen.has(k)){const g=[];seen.set(k,g);out.push(g)}seen.get(k).push(p)}
+  placed=out.flatMap(g=>g.map((p,i)=>[p,i]).sort((x,y)=>(ai(x[0].t.area)-ai(y[0].t.area))||(x[1]-y[1])).map(x=>x[0]))}
  const rows=$('#rows');rows.style.height=Math.max(320,placed.length*ROWH+50)+'px';
  rows.innerHTML=bg+'<div class="drop" id="drop"><span></span></div>'+(placed.length?'':'<div class="empty">Drag a task from the list and drop it on the day you want to start.</div>')+
   placed.map(({t,se:[s,e]},r)=>{const late=t.due&&iso(addD(day0,e))>t.due,y=r*ROWH+14;let off='';
