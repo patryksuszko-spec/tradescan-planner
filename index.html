@@ -87,7 +87,17 @@ body.viewonly #prBtn{display:none!important}
 #lRec{width:min(56vw,240px);height:min(56vw,240px);border-radius:50%;border:0;color:#fff;margin-top:10px;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#6aa8f5,#1a73e8 60%,#1459b8);box-shadow:0 10px 0 #0f4fa8,0 22px 40px rgba(26,115,232,.45);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
 #lRec svg{width:42%;height:42%}#lRec.on{background:radial-gradient(circle at 35% 30%,#ff8a80,#e5352b 60%,#a3241c);box-shadow:0 4px 0 #a3241c,0 0 0 18px rgba(229,53,43,.18),0 0 0 36px rgba(229,53,43,.08);transform:translateY(6px)}
 .lhint{font-weight:800;font-size:17px;text-align:center;min-height:24px}#lDone{list-style:none;margin:0;padding:0;width:100%;max-height:20vh;overflow-y:auto;font-size:15px;color:var(--mute)}#lDone li{padding:6px 2px;border-bottom:1px solid var(--line)}
-#lbot{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:nowrap;margin-top:12px;width:100%}#lbot>button{margin-top:0;white-space:nowrap}@media(max-width:420px){#lbot>button{font-size:15px;padding:13px 16px}}
+#launch .lwrap{min-height:0}#lDone{flex:1 1 0;min-height:0;max-height:none!important}#lRec{width:min(56vw,240px,32vh)!important;height:min(56vw,240px,32vh)!important;flex:none}
+#lctl{flex:none;display:grid;gap:12px;width:max-content;max-width:100%;margin:12px auto 0}
+#lProj{width:100%;box-sizing:border-box;font:800 17px Figtree,sans-serif;padding:14px 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 3px 0 var(--line);display:flex;align-items:center;justify-content:center;gap:10px;overflow:hidden}
+#lProj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lProj i{font-style:normal;font-weight:600;color:var(--mute)}
+#lProj.set{background:var(--pc);border-color:var(--pc);color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--pc) 70%,#000)}#lProj.set i{color:rgba(255,255,255,.85)}
+#lPick{position:fixed;inset:0;z-index:1700;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}#lPick[hidden]{display:none}
+#lPick .sh{width:100%;max-width:560px;max-height:75vh;overflow-y:auto;box-sizing:border-box;background:var(--panel);color:var(--ink);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+#lPick h3{margin:2px 6px 12px;font:800 19px Figtree,sans-serif}
+#lPick button.pi{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:700 17px Figtree,sans-serif;padding:14px 14px;margin:0 0 8px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+#lPick button.pi .dot{width:16px;height:16px;border-radius:50%;flex:none}#lPick button.pi.cur{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 14%,var(--bg))}
+#lbot{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:nowrap}#lbot>button{margin-top:0;white-space:nowrap}@media(max-width:420px){#lbot>button{font-size:15px;padding:13px 16px}}
 #lAwake{font:800 15px Figtree,sans-serif;padding:14px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 3px 0 var(--line);display:flex;align-items:center;gap:8px}
 #lAwake.on{background:#1e8e3e;border-color:#1e8e3e;color:#fff;box-shadow:0 3px 0 #0f6a2a}
 #lDim{position:fixed;inset:0;z-index:1600;background:#000;opacity:.88;transition:opacity .6s}#lDim[hidden]{display:none}
@@ -330,7 +340,7 @@ function applyRemote(){pendingRemote=false;if(!remote)return;if(busy||saving){pe
  base=plain(remote);
  state={areas:m.areas,tasks:m.tasks,rev:m.rev,prefs:m.prefs||{},crewEmails:Array.isArray(m.crewEmails)?m.crewEmails:[]};render();rollOver();applyOwnFinished();
  if(localEdits)save();
- if(!landed){landed=true;requestAnimationFrame(()=>requestAnimationFrame(goToday));setTimeout(flushRecQ,0)}}
+ if(!landed){landed=true;requestAnimationFrame(()=>requestAnimationFrame(goToday));setTimeout(()=>{flushRecQ();try{paintProj()}catch(_){}},0)}}
 
 function renderList(){
  const L=$('#list');
@@ -776,14 +786,14 @@ launch.innerHTML=`<div class="lwrap"><div class="ltitle">TS3D Planner</div><div 
 <textarea id="lText" class="grow" rows="2" readonly placeholder="Your words show up here…"></textarea>
 <button type="button" id="lRec" aria-label="Hold to record a task"><svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15zm6.5-3.5a.75.75 0 0 0-1.5 0 5 5 0 0 1-10 0 .75.75 0 0 0-1.5 0 6.5 6.5 0 0 0 5.75 6.45V20H9a.75.75 0 0 0 0 1.5h6a.75.75 0 0 0 0-1.5h-2.25v-2.05a6.5 6.5 0 0 0 5.75-6.45z"/></svg></button>
 <div class="lhint" id="lHint">Hold to record</div><ul id="lDone"></ul></div>
-<div id="lbot"><button type="button" id="lAwake" aria-pressed="false"><span>☀︎</span><b>Keep awake</b></button><button type="button" id="lEnter">Enter planner ›</button></div><div id="lDim" hidden><span>Screen kept awake · tap to wake</span></div>`;
+<div id="lctl"><button type="button" id="lProj" aria-haspopup="dialog"><span>Projects</span><i>· Unassigned</i></button><div id="lbot"><button type="button" id="lAwake" aria-pressed="false"><span>☀︎</span><b>Keep awake</b></button><button type="button" id="lEnter">Enter planner ›</button></div></div><div id="lPick" hidden><div class="sh" role="dialog" aria-label="Choose where new tasks go"><h3>New tasks go to…</h3><div id="lPickList"></div></div></div><div id="lDim" hidden><span>Screen kept awake · tap to wake</span></div>`;
 document.body.appendChild(launch);
 const lText=launch.querySelector('#lText'),lRec=launch.querySelector('#lRec'),lHint=launch.querySelector('#lHint');let lOn=false;
-function showLaunch(){if(!inApp||viewOnly)return;stopTalk();lText.value='';grow(lText);launch.hidden=false;document.body.classList.add('launching');document.documentElement.classList.add('applaunch')}
+function showLaunch(){if(!inApp||viewOnly)return;try{paintProj()}catch(_){}stopTalk();lText.value='';grow(lText);launch.hidden=false;document.body.classList.add('launching');document.documentElement.classList.add('applaunch')}
 function hideLaunch(){setAwake(false);if(talking)stopTalk();launch.hidden=true;document.body.classList.remove('launching');document.documentElement.classList.remove('applaunch');if(dictBox===lText)dictBox=null}
 // shown straight away when the app opens; anything recorded before the plan has loaded waits here and is added once it has
 const recQ=[];if(inApp){launch.hidden=false;document.body.classList.add('launching')}
-function flushRecQ(){if(!recQ.length||!docRef)return;const a=inboxArea();while(recQ.length){const n=recQ.pop();state.tasks.unshift({id:uid(),area:a.id,name:n.name,days:1,weekends:true,start:null,due:null,created:iso(today),createdAt:n.at})}open[a.id]=true;commit()}
+function flushRecQ(){if(!recQ.length||!docRef)return;while(recQ.length){const n=recQ.pop();const a=(n.to&&state.areas.find(x=>x.id===n.to&&!x.archived&&!x.inbox))||inboxArea();open[a.id]=true;state.tasks.unshift({id:uid(),area:a.id,name:n.name,days:1,weekends:true,start:null,due:null,created:iso(today),createdAt:n.at})}commit();try{paintProj()}catch(_){}}
 launch.querySelector('#lEnter').onclick=hideLaunch;
 // Keep screen awake: only while this opening screen is up and only after the button is pressed. The phone won't auto-lock; after 30 s untouched the screen goes dark (tap to bring it back).
 const lAwake=launch.querySelector('#lAwake'),lDim=launch.querySelector('#lDim');let awakeOn=false,awakeT=0,wlock=null;
@@ -797,14 +807,28 @@ lAwake.onclick=()=>{setAwake(!awakeOn);if(awakeOn)say?.('The phone won’t lock 
 lDim.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();lDim.hidden=true;awakeMsg('undim');awakeTick()});
 launch.addEventListener('pointerdown',()=>awakeTick(),true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setAwake(false)});
+// Projects button: picks where recordings go. Unassigned unless a project is chosen; remembered on this device.
+const lProj=launch.querySelector('#lProj'),lPick=launch.querySelector('#lPick'),lPickList=launch.querySelector('#lPickList');
+let lTarget=null;try{lTarget=localStorage.getItem('ts3dRecTo')||null}catch(_){}
+function lTargetArea(){const a=lTarget&&state.areas&&state.areas.find(x=>x.id===lTarget&&!x.archived&&!x.inbox);return a||null}
+function paintProj(){const a=lTargetArea();lProj.classList.toggle('set',!!a);if(a){lProj.style.setProperty('--pc',a.color);lProj.innerHTML='<span></span>';lProj.firstChild.textContent=a.name}else{lProj.style.removeProperty('--pc');lProj.innerHTML='<span>Projects</span><i>· Unassigned</i>'}}
+function setTarget(id){lTarget=id||null;try{id?localStorage.setItem('ts3dRecTo',id):localStorage.removeItem('ts3dRecTo')}catch(_){}paintProj()}
+lProj.onclick=()=>{const cur=lTargetArea(),list=[{id:null,name:'Unassigned',color:'#5f6b7a'},...(state.areas||[]).filter(a=>!a.archived&&!a.inbox)];
+ lPickList.textContent='';if(!landed){lPickList.innerHTML='<p style="margin:6px">Loading your projects…</p>'}
+ for(const a of list){const b=document.createElement('button');b.type='button';b.className='pi'+((cur?cur.id:null)===a.id?' cur':'');b.style.setProperty('--pc',a.color);
+  const d=document.createElement('span');d.className='dot';d.style.background=a.color;const t=document.createElement('span');t.textContent=a.name;b.append(d,t);
+  b.onclick=()=>{setTarget(a.id);lPick.hidden=true;lHint.textContent=a.id?'New tasks go to '+a.name+'. Hold to record.':'New tasks go to Unassigned. Hold to record.'};lPickList.appendChild(b)}
+ lPick.hidden=false};
+lPick.addEventListener('click',e=>{if(e.target===lPick)lPick.hidden=true});
+paintProj();
 lRec.addEventListener('pointerdown',e=>{e.preventDefault();try{lRec.setPointerCapture(e.pointerId)}catch(_){}if(talking)return;
  dictBox=lText;lText.value='';grow(lText);lOn=true;lRec.classList.add('on');lHint.textContent='Listening… let go to save';startTalk()});
 const lUp=()=>{if(!lOn)return;lRec.classList.remove('on');stopTalk()};
 lRec.addEventListener('pointerup',lUp);lRec.addEventListener('pointercancel',lUp);lRec.addEventListener('contextmenu',e=>e.preventDefault());
 setTimeout(()=>{const off=window.__dictOff;window.__dictOff=()=>{const was=lOn;lOn=false;off();lRec.classList.remove('on');
  if(was){const v=lText.value.replace(/\s+/g,' ').trim();if(dictBox===lText)dictBox=null;
-  if(v&&!viewOnly){const name=v.charAt(0).toUpperCase()+v.slice(1);if(!docRef||!landed)recQ.push({name,at:Date.now()});else{const a=inboxArea();state.tasks.unshift({id:uid(),area:a.id,name,days:1,weekends:true,start:null,due:null,created:iso(today),createdAt:Date.now()});open[a.id]=true;commit()}
-   const li=document.createElement('li');li.textContent='✓ '+name;$('#lDone').prepend(li);lHint.textContent='Saved to Unassigned. Hold again for the next one.';navigator.vibrate?.(30)}
+  if(v&&!viewOnly){const name=v.charAt(0).toUpperCase()+v.slice(1);const ta=lTargetArea();if(!docRef||!landed)recQ.push({name,at:Date.now(),to:lTarget});else{const a=ta||inboxArea();state.tasks.unshift({id:uid(),area:a.id,name,days:1,weekends:true,start:null,due:null,created:iso(today),createdAt:Date.now()});open[a.id]=true;commit()}
+   const li=document.createElement('li');const where=(ta&&ta.name)||(!landed&&lTarget?'your project':'Unassigned');li.textContent='✓ '+name+' → '+where;$('#lDone').prepend(li);lHint.textContent='Saved to '+where+'. Hold again for the next one.';navigator.vibrate?.(30)}
   else lHint.textContent="I didn't catch that. Hold the button while you talk."}}},0);
 // show it when the app opens, and when you come back to it after a while
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>60000){$('#lDone').textContent='';showLaunch()}});
