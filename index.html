@@ -1,4 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'; object-src 'none'; base-uri 'none'">
 <script>/* in the iPhone/iPad app, hide the planner from the first moment until "Enter planner" is pressed */try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.dictate)document.documentElement.className+=" applaunch"}catch(e){}</script>
 <style>html.applaunch body>*:not(#launch):not(#login){visibility:hidden!important}html.applaunch body{background:#f6f7f9}@media(prefers-color-scheme:dark){html.applaunch body{background:#0f1115}}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -272,6 +273,8 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 const DAYW=44, ROWH=46, NDAYS=98, COLORS=['#1a73e8','#7b4fe0','#e5352b','#0f9d58','#f29900','#00897b','#d81b60'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// a project colour from a saved or shared plan: only a plain colour value may go into a style
+const col=c=>/^[#\w(),.%\s-]{1,40}$/.test(String(c??''))&&!/url|image|expression/i.test(c)?esc(c):'#888';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
@@ -348,7 +351,7 @@ function renderList(){
  if(!live.length){L.innerHTML='<p class="none">No projects yet. Add one with + New project.</p>';return}
  L.innerHTML=live.map(a=>{
   const all=state.tasks.filter(t=>t.area===a.id&&!t.status),todo=all.filter(t=>!t.start);
-  return `<div class="area ${open[a.id]!==false?'open':''} ${a.inbox?'inbox':''}" style="--c:${esc(a.color)}" data-a="${esc(a.id)}">
+  return `<div class="area ${open[a.id]!==false?'open':''} ${a.inbox?'inbox':''}" style="--c:${col(a.color)}" data-a="${esc(a.id)}">
    <div class="ahead"><div class="atop"><span class="chev">▶</span><span>${esc(a.name)}</span></div><div class="abot"><span class="cnt">${todo.length} to plan · ${all.length-todo.length} on chart</span>${a.inbox?'<span class="cnt">Drag each one into its project</span>':'<button class="aarch" type="button" title="Archive this whole project">Archive</button>'}</div></div>
    <div class="abody">${todo.length?'':'<p class="none">Nothing waiting here. Drag a bar back onto this colour to un-plan it.</p>'}${todo.map(t=>`<div class="chip" data-t="${esc(t.id)}"><span class="grip"></span><span class="nm">${esc(t.name)}</span><button class="x" title="Archive task" aria-label="Archive task">×</button>
      <span class="ctl"><span class="days"><input class="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="${Number(t.days)||1}" aria-label="Days of work"><span>days</span></span><button class="wk ${t.weekends?'on':''}" type="button">${t.weekends?'Works weekends':'Weekends off'}</button></span></div>`).join('')}
@@ -371,7 +374,7 @@ function renderTL(){
   placed.map(({t,se:[s,e]},r)=>{const late=t.due&&iso(addD(day0,e))>t.due,y=r*ROWH+14;let off='';
    if(!t.weekends)for(let i=s;i<=e;i++)if(isWE(i))off+=`<span class="off" style="left:${(i-s)*DAYW}px;width:${DAYW}px"></span>`;
    return (t.due?`<div class="due" style="left:${(dIdx(t.due)+1)*DAYW}px;top:${y-4}px;height:40px"></div>`:'')+
-   `<div class="bar ${late?'late':''} ${t.prompted?'prompted':''}" data-t="${esc(t.id)}" style="--c:${esc(areaOf(t.area).color)};left:${s*DAYW+2}px;top:${y}px;width:${(e-s+1)*DAYW-4}px" title="${esc(t.name)}">${off}<span style="position:relative">${t.days}d${t.planned!=null&&t.days>t.planned?` (+${t.days-t.planned} late)`:''}</span><span class="rz"></span></div>
+   `<div class="bar ${late?'late':''} ${t.prompted?'prompted':''}" data-t="${esc(t.id)}" style="--c:${col(areaOf(t.area).color)};left:${s*DAYW+2}px;top:${y}px;width:${(e-s+1)*DAYW-4}px" title="${esc(t.name)}">${off}<span style="position:relative">${esc(t.days)}d${t.planned!=null&&t.days>t.planned?` (+${t.days-t.planned} late)`:''}</span><span class="rz"></span></div>
     <div class="blab ${t.prompted?'prompted':''}" data-t="${esc(t.id)}" style="left:${(e+1)*DAYW+8}px;top:${y}px">${t.prompted?'⚡ ':''}${esc(t.name)}${late?' · late':''}</div>`}).join('');
 }
 let tab=null;
@@ -383,11 +386,11 @@ function renderBottom(){
  $('#nDone').textContent=done.length;$('#nDel').textContent=del.length;$('#nProj').textContent=proj.length;
  $('#tabDone').classList.toggle('on',tab==='done');$('#tabDel').classList.toggle('on',tab==='del');$('#tabProj').classList.toggle('on',tab==='proj');
  const S=$('#sheet');S.hidden=!tab;if(!tab)return;
- const dot=t=>`<span class="dot" style="background:${esc(areaOf(t.area).color)}"></span>${esc(areaOf(t.area).name)}`;
+ const dot=t=>`<span class="dot" style="background:${col(areaOf(t.area).color)}"></span>${esc(areaOf(t.area).name)}`;
  if(tab==='proj'){
   if(!proj.length){S.innerHTML='<p class="none" style="padding:10px 4px">No archived projects. Press Archive on a project\'s coloured bar to put it here.</p>';return}
   S.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Project</th><th>Tasks</th><th>Archived</th><th></th></tr></thead><tbody>${proj.map(a=>{const ts=state.tasks.filter(t=>t.area===a.id),open=ts.filter(t=>!t.status).length;
-   return `<tr data-a="${esc(a.id)}"><td data-l="Project"><span class="dot" style="background:${esc(a.color)}"></span><b>${esc(a.name)}</b></td><td class="n" data-l="Tasks">${open} open · ${ts.length-open} finished or archived</td><td class="n" data-l="Archived">${short(a.archivedOn)}</td>
+   return `<tr data-a="${esc(a.id)}"><td data-l="Project"><span class="dot" style="background:${col(a.color)}"></span><b>${esc(a.name)}</b></td><td class="n" data-l="Tasks">${open} open · ${ts.length-open} finished or archived</td><td class="n" data-l="Archived">${short(a.archivedOn)}</td>
    <td data-l="" style="white-space:nowrap"><button class="sm" data-pact="restore">Restore</button> <button class="sm red" data-pact="kill">Delete</button></td></tr>`}).join('')}</tbody></table></div>
    <p class="hint">Restore brings the project back with all its tasks where they were. Delete removes the project and every task in it for good.</p>`;return}
  if(tab==='done'){
@@ -397,7 +400,7 @@ function renderBottom(){
    const plan=t.planned??t.days,diff=act==null?null:act-plan;
    return `<tr data-t="${esc(t.id)}"><td data-l="Task"><b>${esc(t.name)}</b></td><td data-l="Area">${dot(t)}</td><td class="n" data-l="Started">${short(t.start)}</td>
     <td class="n" data-l="Finished"><input type="date" class="fin" value="${esc(t.finished||'')}" aria-label="Finished on"></td>
-    <td class="n" data-l="Planned">${plan} ${plan==1?'day':'days'}</td><td class="n" data-l="Actual">${act==null?'—':act+(act==1?' day':' days')}</td>
+    <td class="n" data-l="Planned">${esc(plan)} ${plan==1?'day':'days'}</td><td class="n" data-l="Actual">${act==null?'—':act+(act==1?' day':' days')}</td>
     <td class="n ${diff>0?'over':diff<0?'under':''}" data-l="Difference">${diff==null?'—':diff===0?'On time':diff>0?diff+' over':(-diff)+' early'}</td>
     <td class="n" data-l="Time it took" title="${esc((t.createdAt?'Entered '+fmtAt(t.createdAt)+'. ':'')+(t.placedAt?'On the chart '+fmtAt(t.placedAt)+'. ':'')+(t.finishedAt?'Finished '+fmtAt(t.finishedAt)+'.':''))}">${t.placedAt&&t.finishedAt?'<b>'+fmtDur(t.finishedAt-t.placedAt)+'</b><br><span class="tk">'+fmtAt(t.placedAt)+' → '+fmtAt(t.finishedAt)+'</span>':'—'}</td>
     <td data-l="" style="white-space:nowrap"><button class="sm" data-act="undo">Not finished</button> <button class="sm red" data-act="kill">Delete</button></td></tr>`}).join('')}</tbody></table></div>
@@ -651,9 +654,9 @@ async function cacheFetch(url,onp){let c=null;try{c=await caches.open('ts3d-voic
  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(got,total)}
  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
  try{c&&await c.put(url,new Response(buf))}catch(_){}return buf}
-function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('could not load '+src));document.head.appendChild(s)})}
+function loadScript(src,sri){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;if(sri){s.integrity=sri;s.crossOrigin='anonymous'}s.onload=ok;s.onerror=()=>no(new Error('could not load '+src));document.head.appendChild(s)})}
 function kokoroReady(){if(KK.ready)return KK.ready;KK.ready=(async()=>{
-  if(!window.ort)await loadScript(KURL.ort+'ort.wasm.min.js');ort.env.wasm.wasmPaths=KURL.ort;ort.env.wasm.numThreads=1;
+  if(!window.ort)await loadScript(KURL.ort+'ort.wasm.min.js','sha384-6hgW9I+eQKl5CrHLstudPd4L3E2eTYHm+qNKvf4pI+RZnfBJILOHAiaalHV+trgG');ort.env.wasm.wasmPaths=KURL.ort;ort.env.wasm.numThreads=1;
   const td=new TextDecoder();
   const [model,...lex]=await Promise.all([cacheFetch(KURL.model,(g,t)=>{KK.progress=t?Math.round(g/t*100)+'%':Math.round(g/1e6)+' MB';voiceStatus()}),...KURL.lex.map(u=>cacheFetch(u).then(b=>JSON.parse(td.decode(b))))]);
   KK.lex=new Map();for(const L of lex)for(const [k,v] of Object.entries(L)){const p=typeof v==='string'?v:(v&&(v.DEFAULT||Object.values(v).find(x=>typeof x==='string')));if(p)KK.lex.set(k,p)}
@@ -749,9 +752,9 @@ function todayListHTML(){const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&
  const rows=on.map(t=>{const [s,en]=span(t),late=t.planned!=null&&t.days>t.planned?t.days-t.planned:0,left=en-ti;
   const status=late?`<b class="late">Late · ${late} ${late===1?'day':'days'} past the scheduled end</b>`:left<=0?'<b>Finishes today</b>':`On schedule · ${left} ${left===1?'day':'days'} left`;
   const sched=late?nice(addD(day0,en-late)):nice(addD(day0,en));
-  return {late,html:`<tr><td class="box">☐</td><td><b>${e(t.name)}</b>${t.prompted?' <span class="pr">⚡ prompted</span>':''}</td><td><span class="dot" style="background:${e(areaOf(t.area).color)}"></span>${e(areaOf(t.area).name)}</td><td>${nice(addD(day0,s))}</td><td>${sched}</td><td>${status}</td></tr>`}}).sort((a,b)=>b.late-a.late);
+  return {late,html:`<tr><td class="box">☐</td><td><b>${e(t.name)}</b>${t.prompted?' <span class="pr">⚡ prompted</span>':''}</td><td><span class="dot" style="background:${col(areaOf(t.area).color)}"></span>${e(areaOf(t.area).name)}</td><td>${nice(addD(day0,s))}</td><td>${sched}</td><td>${status}</td></tr>`}}).sort((a,b)=>b.late-a.late);
  const waiting=state.areas.filter(a=>!a.archived).sort((x,y)=>(y.inbox?1:0)-(x.inbox?1:0)).map(a=>{const ts=live.filter(t=>t.area===a.id&&!t.start);if(!ts.length)return'';
-  return `<div class="grp"><h3><span class="dot" style="background:${e(a.color)}"></span>${e(a.name)}</h3><ul>${ts.map(t=>`<li>☐ ${e(t.name)}</li>`).join('')}</ul></div>`}).join('');
+  return `<div class="grp"><h3><span class="dot" style="background:${col(a.color)}"></span>${e(a.name)}</h3><ul>${ts.map(t=>`<li>☐ ${e(t.name)}</li>`).join('')}</ul></div>`}).join('');
  const nWait=live.filter(t=>!t.start).length;
  const title="Today's list · "+today.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
  return {title,html:`<!doctype html><html><head><meta charset="utf-8"><title>${e(title)}</title><style>
@@ -1123,7 +1126,7 @@ async function inviteAccount(em){const a2app=initializeApp(CFG,'invite-'+Date.no
 onAuthStateChanged(auth,async user=>{
  stopPlan();me=user;window.__acctEmail=user?.email||'';links=[];
  $('#login').hidden=!!user;if(!user&&inApp)hideLaunch();$('#signout').hidden=!user;$('#crewBtn').hidden=true;$('#planSel').hidden=true;
- if(!user){clearTimeout(timer);status('Signed out');docRef=null;viewOnly=false;document.body.classList.remove('viewonly');banner('');return}
+ if(!user){clearTimeout(timer);status('Signed out');docRef=null;viewRef=null;clearTimeout(save.retry);viewOnly=false;document.body.classList.remove('viewonly');banner('');freshState();render();return} // nothing of the plan stays on screen after signing out
  try{const q=await getDocs(query(collection(fdb,'crewLinks'),where('email','==',emailOf(user))));links=q.docs.map(d=>d.data())}catch(_){links=[]}
  fillPlanSel();let pick='mine';try{pick=localStorage.getItem('tsPlan')||'mine'}catch(_){}
  if(pick!=='mine'&&links[+pick.slice(1)]){$('#planSel').value=pick;openShared(links[+pick.slice(1)])}else{$('#planSel').value='mine';openMine()}

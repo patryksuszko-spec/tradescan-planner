@@ -85,15 +85,22 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed = true }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { failed = false }
 
-    // Links to other sites (like Google) open in Safari instead of inside the app.
+    // Only the planner itself may fill this screen, because the page in it can use the microphone and print buttons.
+    // Links to other sites (like Google) open in Safari instead; anything else that tries to take over the screen is stopped.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        if let url = action.request.url, action.navigationType == .linkActivated, url.host != plannerURL.host {
+        if let frame = action.targetFrame, !frame.isMainFrame { decisionHandler(.allow); return }  // e.g. the robot check's own frame
+        guard let url = action.request.url else { decisionHandler(.cancel); return }
+        if url.scheme == "https", url.host == plannerURL.host { decisionHandler(.allow); return }
+        if action.navigationType == .linkActivated, ["https", "mailto", "tel"].contains(url.scheme ?? "") {
             UIApplication.shared.open(url)
-            decisionHandler(.cancel)
-            return
         }
-        decisionHandler(.allow)
+        decisionHandler(.cancel)
     }
+}
+
+// True only for messages from the planner page itself, not from anything framed inside it.
+@MainActor func fromPlanner(_ message: WKScriptMessage) -> Bool {
+    message.frameInfo.isMainFrame && message.frameInfo.securityOrigin.host == plannerURL.host
 }
 
 struct WebView: UIViewRepresentable {
@@ -114,6 +121,7 @@ final class Dictation: NSObject, WKScriptMessageHandler {
     private var holding = false
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard fromPlanner(message) else { return }
         guard let cmd = message.body as? String else { return }
         if cmd == "start" { start() } else { stop() }
     }
@@ -194,6 +202,7 @@ final class DailyReminders: NSObject, WKScriptMessageHandler {
     private struct Payload: Decodable { let items: [Item] }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard fromPlanner(message) else { return }
         guard let text = message.body as? String, let data = text.data(using: .utf8),
               let payload = try? JSONDecoder().decode(Payload.self, from: data) else { return }
         let center = UNUserNotificationCenter.current()
@@ -228,13 +237,16 @@ final class Printer: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     private var landscape = true
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard fromPlanner(message) else { return }
         guard let text = message.body as? String, let data = text.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let html = obj["html"] as? String else { return }
         title = (obj["title"] as? String) ?? "Today's list"
         landscape = obj["landscape"] as? Bool ?? true
         sheet?.removeFromSuperview()
-        let v = WKWebView(frame: CGRect(x: 0, y: 0, width: 960, height: 720))
+        let plain = WKWebViewConfiguration()
+        plain.defaultWebpagePreferences.allowsContentJavaScript = false  // a printed sheet never needs to run anything
+        let v = WKWebView(frame: CGRect(x: 0, y: 0, width: 960, height: 720), configuration: plain)
         v.alpha = 0.01
         v.isUserInteractionEnabled = false
         v.navigationDelegate = self
@@ -278,6 +290,7 @@ final class Awake: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard fromPlanner(message) else { return }
         let m = message.body as? String ?? ""
         DispatchQueue.main.async {
             switch m {
