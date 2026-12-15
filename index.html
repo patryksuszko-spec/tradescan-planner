@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://www.google.com https://www.recaptcha.net https://apis.google.com https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/; script-src-attr 'none'; connect-src 'self' blob: data: https://*.googleapis.com https://www.google.com https://www.recaptcha.net https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; img-src 'self' data: blob: https://www.gstatic.com https://www.google.com; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src 'self' https://tradescan-app.firebaseapp.com https://www.google.com https://www.recaptcha.net; object-src 'none'; base-uri 'none'; form-action 'self'">
+<script type="importmap">{"imports":{},"integrity":{"https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/dist/transformers.min.js":"sha384-1ADlDqSOVQN+xbi6802sdzjukvR/CFMYsTmIFcJaOFxvgS2m9qTq+czAgXaIbnKc"}}</script>
 <script>/* in the iPhone/iPad app, hide the planner from the first moment until "Enter planner" is pressed */try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.dictate)document.documentElement.className+=" applaunch"}catch(e){}</script>
 <style>html.applaunch body>*:not(#launch):not(#login){visibility:hidden!important}html.applaunch body{background:#f6f7f9}@media(prefers-color-scheme:dark){html.applaunch body{background:#0f1115}}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -917,7 +918,7 @@ function startTalk(){
   getAsr().catch(()=>{});if(quick)quickBox.placeholder='Listening… tap the mic again when you’re done.'};
  try{rec.start()}catch(_){rec=null}}
 let talkJob=null,asrP=null;
-function getAsr(){return asrP||(asrP=import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2').then(m=>{m.env.allowLocalModels=false;return m.pipeline('automatic-speech-recognition','Xenova/whisper-base.en')}).catch(e=>{asrP=null;throw e}))}
+function getAsr(){return asrP||(asrP=import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/dist/transformers.min.js').then(m=>{m.env.allowLocalModels=false;return m.pipeline('automatic-speech-recognition','Xenova/whisper-base.en')}).catch(e=>{asrP=null;throw e}))}
 async function capStart(job){try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
  if(job.done){st.getTracks().forEach(t=>t.stop());return}
  const ctx=new (window.AudioContext||window.webkitAudioContext)(),src=ctx.createMediaStreamSource(st),pr=ctx.createScriptProcessor(4096,1,1),ch=[];
