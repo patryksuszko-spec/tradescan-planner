@@ -325,20 +325,27 @@ function mergeState(S,B,L){S=S||{};B=B||{areas:[],tasks:[],prefs:{},crewEmails:[
  return {areas:mergeList(S.areas||[],B.areas||[],L.areas||[]),tasks:mergeList(S.tasks||[],B.tasks||[],L.tasks||[]),
   prefs:pick('prefs')||{},crewEmails:pick('crewEmails')||[],rev:Math.max(S.rev|0,L.rev|0)+1}}
 const plain=x=>JSON.parse(J(x));
+// Changes not on the server yet are also kept on this device, so a closed app, a reload or no signal never loses them.
+let gen=0;const unKey=()=>me&&!viewOnly?'tsUnsaved:'+me.uid:null;
+function keepUnsaved(){const k=unKey();if(k&&base&&docRef)try{localStorage.setItem(k,J({b:base,m:plain(state)}))}catch(_){}}
 function save(){if(!docRef){status('Not saved in this view');return}
- if(saving){again=true;return}saving=true;status('Saving…');
+ keepUnsaved();
+ if(saving){again=true;return}saving=true;status('Saving…');const g=gen,myKey=unKey();
  const mine=plain(state),b=base;
  // always merge with the newest server copy; if offline, keep the changes here and try again (never overwrite blindly)
  const write=docRef.tx?docRef.tx(S=>mergeState(S||remote,b,mine)):docRef.set(mine).then(()=>mine);
- write.then(m=>{base=plain(m);remote=plain(m);
+ write.then(m=>{if(g!==gen)return;base=plain(m);remote=plain(m);
    if(J(m.tasks)!==J(state.tasks)||J(m.areas)!==J(state.areas)){const cur=plain(state);state=mergeState(m,mine,cur);state.rev=m.rev;render()}else state.rev=m.rev;
-   status('Saved');backupNow(m)},e=>{status('Offline: your changes are kept here and will save when you are back online');clearTimeout(save.retry);save.retry=setTimeout(save,15000)}).finally(()=>{saving=false;if(again){again=false;save()}else if(pendingRemote)applyRemote()});
+   if(!again&&myKey)try{localStorage.removeItem(myKey)}catch(_){}
+   status('Saved');backupNow(m)},e=>{if(g!==gen)return;status('Offline: your changes are kept here and will save when you are back online');clearTimeout(save.retry);save.retry=setTimeout(save,15000)}).finally(()=>{if(g!==gen)return;saving=false;if(again){again=false;save()}else if(pendingRemote)applyRemote()});
 }
 // a copy of the whole plan once an hour (kept on the server), so nothing can ever be lost for good
 let lastBackup='';function backupNow(m){if(!docRef?.backup)return;const d=new Date(),key=iso(d)+'-'+String(d.getHours()).padStart(2,'0');if(key===lastBackup)return;lastBackup=key;docRef.backup(key,plain(m)).catch(()=>{lastBackup=''})}
 window.addEventListener('online',()=>{if(docRef)save()});
 let pendingRemote=false;
 function applyRemote(){pendingRemote=false;if(!remote)return;if(busy||saving){pendingRemote=true;return}
+ if(base==null&&!viewOnly&&me&&docRef)try{const u=JSON.parse(localStorage.getItem('tsUnsaved:'+me.uid)||'null'); // left over from last time
+  if(u&&u.b&&u.m&&Array.isArray(u.m.tasks)&&Array.isArray(u.m.areas)){base=u.b;state={...state,...u.m}}}catch(_){}
  const L=plain(state),had=base!=null;const m=had?mergeState(remote,base,L):plain(remote);m.rev=Math.max(remote.rev|0,L.rev|0);
  const localEdits=had&&(J(m.tasks)!==J(remote.tasks)||J(m.areas)!==J(remote.areas));
  base=plain(remote);
@@ -1008,6 +1015,8 @@ function openDlg(t,fromChart){cur=t;{const p=$('#dprompt');p.hidden=!fromChart||
 $('#dform').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.tagName==='INPUT'||e.target.id==='dname')){e.preventDefault();$('#dlg').close('save')}});
 ['#ddays','#dwk','#dstart'].forEach(s=>$(s).addEventListener('input',updEnd));
 $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)return;
+ cur=state.tasks.find(t=>t.id===cur.id)||null;   // an update may have come in while the window was open: change the task as it is now
+ if(!cur){if(v)say('That task was removed on another device.',4000);return}
  if(viewOnly){if(v==='done'&&!cur.status)crewFinish(cur);return}
  if(v==='save'){const was=cur.start+'|'+cur.days;cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);if(cur.start+'|'+cur.days!==was)delete cur.planned;cur.due=$('#ddue').value||null;cur.weekends=$('#dwk').checked;commit()}
  if(v==='prompt'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.prompted=!cur.prompted;if(!cur.prompted)delete cur.prompted;commit()}
@@ -1018,7 +1027,7 @@ $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)re
 
 // data
 render();setTimeout(()=>goToday(),60);
-setInterval(()=>{const n=new Date();n.setHours(0,0,0,0);if(+n!==+today)location.reload()},60000);
+setInterval(()=>{const n=new Date();n.setHours(0,0,0,0);if(+n!==+today&&!$('#dlg').open&&!busy&&!talking&&!(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)&&document.activeElement.value))location.reload()},60000);
 const timer=setTimeout(()=>status('Can’t reach your saved plan yet'),12000);
 const {initializeApp,deleteApp}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js');
 const {getAuth,initializeAuth,inMemoryPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,signOut,setPersistence,browserLocalPersistence,sendPasswordResetEmail}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
@@ -1060,7 +1069,10 @@ function showInvite(){$('#invite')?.remove();const l=invites[0];if(!l||!me)retur
  n.onclick=()=>{invites.shift();showInvite();if(!invites.length&&!viewOnly&&!docRefHasPlan)$('#imp').hidden=false};
  b.append(p,y,n);$('#list').before(b)}
 let docRefHasPlan=true;
-function freshState(){state={areas:[],tasks:[],rev:-1,prefs:{},crewEmails:[]};landed=false;base=null;remote=null;pendingRemote=false}
+function freshState(){
+ // a save still running belongs to the plan being left: its answer must not touch the next one
+ if(saving&&again&&docRef?.tx&&base){const m=plain(state),b=base;docRef.tx(S=>mergeState(S||b,b,m)).catch(()=>{})}
+ gen++;saving=false;again=false;clearTimeout(save.retry);state={areas:[],tasks:[],rev:-1,prefs:{},crewEmails:[]};landed=false;base=null;remote=null;pendingRemote=false}
 function openMine(){viewOnly=false;document.body.classList.remove('viewonly');banner('');stopPlan();freshState();render();
  $('#crewBtn').hidden=false;
  const ref=doc(fdb,'accounts',me.uid,'planner','main');docRef={set:d=>setDoc(ref,d),
