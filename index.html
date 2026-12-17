@@ -197,6 +197,10 @@ dialog .chk input{width:20px;height:20px}
 .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tab b{font-size:12px;background:color-mix(in srgb,var(--mute) 25%,transparent);border-radius:99px;padding:1px 8px;margin-left:6px}
 .sheet{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 12px 12px}
+/* history: with a list open, the pills and search stay put at the top and only the list scrolls */
+.tabs.open{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--bg);padding:8px 0;margin-top:14px}
+@media(max-width:600px){.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tab{font-size:13px;padding:8px 6px;line-height:1.2;text-align:center}.tab b{margin-left:4px}.hsearch{grid-column:1/-1;max-width:none}}
+.sheet.fixed{margin-top:4px;overflow:auto;overscroll-behavior:contain;padding-bottom:120px;box-sizing:border-box}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -441,12 +445,18 @@ function rollOver(){const ti=dIdx(iso(today));let ch=false;
  for(const t of state.tasks){if(t.planned==null||!t.start||t.status)continue;const [,e]=span(t);let tg=ti;if(!t.weekends)while(isWE(tg))tg++;if(e>tg){delete t.planned;ch=true}}
  if(ch)commit()}
 function render(){renderList();renderTL();renderBottom();syncReminders();requestAnimationFrame(()=>{placeV();placeScrub()})}
+function pinHist(){const T=$('.tabs'),S=$('#sheet');T.classList.toggle('open',!!tab);S.classList.toggle('fixed',!!tab);if(!tab){S.style.height='';return}
+ // the pills stay where they are on screen; the list opens below them and fills the rest of the screen, scrolling inside itself
+ S.scrollTop=0;let r=T.getBoundingClientRect(),room=innerHeight-r.bottom-16;
+ if(room<320){scrollBy(0,320-room);room=320}
+ S.style.height=Math.round(room)+'px'}
+addEventListener('resize',()=>{if(tab){const S=$('#sheet');S.style.height=Math.max(320,Math.round(innerHeight-$('.tabs').getBoundingClientRect().bottom-16))+'px'}});
 $('#hQ').addEventListener('input',()=>{if(!tab)return;hQuery[tab]=$('#hQ').value;renderBottom()});
 $('#hQ').addEventListener('keydown',e=>{if(e.key==='Escape'){hQuery[tab]='';renderBottom()}});
 $('#hX').onclick=()=>{if(tab)hQuery[tab]='';$('#hQ').value='';renderBottom();$('#hQ').focus()};
-$('#tabDone').onclick=()=>{tab=tab==='done'?null:'done';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
-$('#tabDel').onclick=()=>{tab=tab==='del'?null:'del';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
-$('#tabProj').onclick=()=>{tab=tab==='proj'?null:'proj';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('#tabDone').onclick=()=>{tab=tab==='done'?null:'done';renderBottom();pinHist()};
+$('#tabDel').onclick=()=>{tab=tab==='del'?null:'del';renderBottom();pinHist()};
+$('#tabProj').onclick=()=>{tab=tab==='proj'?null:'proj';renderBottom();pinHist()};
 $('#sheet').addEventListener('click',e=>{const p=e.target.closest('[data-pact]');if(!p)return;const a=state.areas.find(x=>x.id===p.closest('tr').dataset.a);
  if(p.dataset.pact==='restore'){delete a.archived;delete a.archivedOn;open[a.id]=true;commit();return}
  if(!p.dataset.sure){p.dataset.sure=1;p.textContent='Delete forever?';setTimeout(()=>{if(p.isConnected){delete p.dataset.sure;p.textContent='Delete'}},3000);return}
