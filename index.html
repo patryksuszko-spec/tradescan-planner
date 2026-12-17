@@ -187,7 +187,12 @@ dialog .chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:1
 dialog .chk input{width:20px;height:20px}
 .drow{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){.ghost-pill{animation:none;scale:1.06}}
-.tabs{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap;align-items:center}
+.hsearch{position:relative;display:flex;align-items:center;flex:1 1 220px;max-width:360px;min-width:0}.hsearch[hidden]{display:none}
+.hsearch input{width:100%;box-sizing:border-box;font:600 15px Figtree,sans-serif;padding:10px 40px 10px 38px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 2px 0 var(--line)}
+.hsearch input:focus{outline:2px solid #2f6bff;outline-offset:1px}.hsearch input::-webkit-search-cancel-button{display:none}
+.hsearch svg{position:absolute;left:13px;width:16px;height:16px;opacity:.55;pointer-events:none}
+.hsearch button{position:absolute;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font:800 16px/1 Figtree,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}.hsearch button[hidden]{display:none}
 .tab{font:700 15px Figtree,sans-serif;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--line)}
 .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tab b{font-size:12px;background:color-mix(in srgb,var(--mute) 25%,transparent);border-radius:99px;padding:1px 8px;margin-left:6px}
@@ -224,7 +229,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
   <p class="hint">Drag a bar to move it, or drag its right end to change the days. Striped parts are weekends off. Tap any task or bar to mark it finished, archive it, or set a finish-by date and the weekend option.</p>
  </section>
 </div>
-<div class="tabs" role="tablist"><button class="tab" id="tabDone" role="tab">✓ Finished tasks<b id="nDone">0</b></button><button class="tab" id="tabDel" role="tab">Archived tasks<b id="nDel">0</b></button><button class="tab" id="tabProj" role="tab">Archived projects<b id="nProj">0</b></button></div>
+<div class="tabs" role="tablist"><button class="tab" id="tabDone" role="tab">✓ Finished tasks<b id="nDone">0</b></button><button class="tab" id="tabDel" role="tab">Archived tasks<b id="nDel">0</b></button><button class="tab" id="tabProj" role="tab">Archived projects<b id="nProj">0</b></button><label class="hsearch" id="hSearch" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" id="hQ" placeholder="Search this list" aria-label="Search this list" autocomplete="off" enterkeyhint="search"><button type="button" id="hX" aria-label="Clear search" hidden>×</button></label></div>
 <div class="sheet" id="sheet" hidden></div>
 </div>
 <div id="imp" class="login" hidden style="background:color-mix(in srgb,var(--bg) 92%,transparent)"><form id="impForm" class="lcard">
@@ -385,25 +390,32 @@ function renderTL(){
    `<div class="bar ${late?'late':''} ${t.prompted?'prompted':''}" data-t="${esc(t.id)}" style="--c:${col(areaOf(t.area).color)};left:${s*DAYW+2}px;top:${y}px;width:${(e-s+1)*DAYW-4}px" title="${esc(t.name)}">${off}<span style="position:relative">${esc(t.days)}d${t.planned!=null&&t.days>t.planned?` (+${t.days-t.planned} late)`:''}</span><span class="rz"></span></div>
     <div class="blab ${t.prompted?'prompted':''}" data-t="${esc(t.id)}" style="left:${(e+1)*DAYW+8}px;top:${y}px">${t.prompted?'⚡ ':''}${esc(t.name)}${late?' · late':''}</div>`}).join('');
 }
-let tab=null;
+let tab=null;const hQuery={};
 const short=s=>s?parse(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—';
 function renderBottom(){
  const done=state.tasks.filter(t=>t.status==='done').sort((a,b)=>(b.finished||'').localeCompare(a.finished||''));
  const del=state.tasks.filter(t=>t.status==='deleted').sort((a,b)=>(b.deleted||'').localeCompare(a.deleted||''));
- const proj=state.areas.filter(a=>a.archived);
+ let proj=state.areas.filter(a=>a.archived);
+ // search box beside the tabs: narrows whichever list is open; × clears it
+ const hq=(hQuery[tab]||'').trim().toLowerCase(),words=hq.split(/\s+/).filter(Boolean),hit=str=>words.every(w=>str.toLowerCase().includes(w));
+ $('#hSearch').hidden=!tab;if(tab&&$('#hQ').value!==(hQuery[tab]||''))$('#hQ').value=hQuery[tab]||'';$('#hX').hidden=!hq;
  $('#nDone').textContent=done.length;$('#nDel').textContent=del.length;$('#nProj').textContent=proj.length;
  $('#tabDone').classList.toggle('on',tab==='done');$('#tabDel').classList.toggle('on',tab==='del');$('#tabProj').classList.toggle('on',tab==='proj');
  const S=$('#sheet');S.hidden=!tab;if(!tab)return;
+ const counts={done:done.length,del:del.length,proj:proj.length};let shown=done,dl=del;
+ if(words.length){shown=done.filter(t=>hit(t.name+' '+areaOf(t.area).name));dl=del.filter(t=>hit(t.name+' '+areaOf(t.area).name));proj=proj.filter(a=>hit(a.name+' '+state.tasks.filter(t=>t.area===a.id).map(t=>t.name).join(' ')))}
+ const nores=words.length&&counts[tab]&&!{done:shown,del:dl,proj}[tab].length;
+ if(nores){const p=document.createElement('p');p.className='none';p.style.padding='10px 4px';p.textContent='Nothing here matches “'+hQuery[tab].trim()+'”. Press × to see the whole list.';S.replaceChildren(p);return}
  const dot=t=>`<span class="dot" style="background:${col(areaOf(t.area).color)}"></span>${esc(areaOf(t.area).name)}`;
  if(tab==='proj'){
-  if(!proj.length){S.innerHTML='<p class="none" style="padding:10px 4px">No archived projects. Press Archive on a project\'s coloured bar to put it here.</p>';return}
+  if(!counts.proj){S.innerHTML='<p class="none" style="padding:10px 4px">No archived projects. Press Archive on a project\'s coloured bar to put it here.</p>';return}
   S.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Project</th><th>Tasks</th><th>Archived</th><th></th></tr></thead><tbody>${proj.map(a=>{const ts=state.tasks.filter(t=>t.area===a.id),open=ts.filter(t=>!t.status).length;
    return `<tr data-a="${esc(a.id)}"><td data-l="Project"><span class="dot" style="background:${col(a.color)}"></span><b>${esc(a.name)}</b></td><td class="n" data-l="Tasks">${open} open · ${ts.length-open} finished or archived</td><td class="n" data-l="Archived">${short(a.archivedOn)}</td>
    <td data-l="" style="white-space:nowrap"><button class="sm" data-pact="restore">Restore</button> <button class="sm red" data-pact="kill">Delete</button></td></tr>`}).join('')}</tbody></table></div>
    <p class="hint">Restore brings the project back with all its tasks where they were. Delete removes the project and every task in it for good.</p>`;return}
  if(tab==='done'){
-  if(!done.length){S.innerHTML='<p class="none" style="padding:10px 4px">No finished tasks yet. Tap a task or bar and press ✓ Mark finished.</p>';return}
-  S.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Area</th><th>Started</th><th>Finished</th><th>Planned</th><th>Actual</th><th>Difference</th><th>Time it took</th><th></th></tr></thead><tbody>${done.map(t=>{
+  if(!counts.done){S.innerHTML='<p class="none" style="padding:10px 4px">No finished tasks yet. Tap a task or bar and press ✓ Mark finished.</p>';return}
+  S.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Area</th><th>Started</th><th>Finished</th><th>Planned</th><th>Actual</th><th>Difference</th><th>Time it took</th><th></th></tr></thead><tbody>${shown.map(t=>{
    let act=null;if(t.start&&t.finished){const s=dIdx(t.start),f=dIdx(t.finished);act=f>=s?workDays(t,s,f):null}
    const plan=t.planned??t.days,diff=act==null?null:act-plan;
    return `<tr data-t="${esc(t.id)}"><td data-l="Task"><b>${esc(t.name)}</b></td><td data-l="Area">${dot(t)}</td><td class="n" data-l="Started">${short(t.start)}</td>
@@ -414,8 +426,8 @@ function renderBottom(){
     <td data-l="" style="white-space:nowrap"><button class="sm" data-act="undo">Not finished</button> <button class="sm red" data-act="kill">Delete</button></td></tr>`}).join('')}</tbody></table></div>
    <p class="hint">Actual counts working days from start to finish, skipping weekends unless the task works weekends. Time it took runs from when the task went on the chart to when you marked it finished, around the clock, 7 days a week. Change a finish date if you marked it late.</p>`;
  }else{
-  if(!del.length){S.innerHTML='<p class="none" style="padding:10px 4px">No archived tasks.</p>';return}
-  S.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Area</th><th>Assigned</th><th>Archived</th><th></th></tr></thead><tbody>${del.map(t=>`<tr data-t="${esc(t.id)}"><td data-l="Task"><b>${esc(t.name)}</b></td><td data-l="Area">${dot(t)}</td><td class="n" data-l="Assigned">${short(t.start||t.created)}</td><td class="n" data-l="Archived">${short(t.deleted)}</td><td data-l="" style="white-space:nowrap"><button class="sm" data-act="restore">Restore</button> <button class="sm red" data-act="kill">Delete</button></td></tr>`).join('')}</tbody></table></div>
+  if(!counts.del){S.innerHTML='<p class="none" style="padding:10px 4px">No archived tasks.</p>';return}
+  S.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Area</th><th>Assigned</th><th>Archived</th><th></th></tr></thead><tbody>${dl.map(t=>`<tr data-t="${esc(t.id)}"><td data-l="Task"><b>${esc(t.name)}</b></td><td data-l="Area">${dot(t)}</td><td class="n" data-l="Assigned">${short(t.start||t.created)}</td><td class="n" data-l="Archived">${short(t.deleted)}</td><td data-l="" style="white-space:nowrap"><button class="sm" data-act="restore">Restore</button> <button class="sm red" data-act="kill">Delete</button></td></tr>`).join('')}</tbody></table></div>
    <p class="hint">Assigned is the day it was scheduled to start, or the day it was added if it was never put on the timeline.</p>`;
  }
 }
@@ -429,6 +441,9 @@ function rollOver(){const ti=dIdx(iso(today));let ch=false;
  for(const t of state.tasks){if(t.planned==null||!t.start||t.status)continue;const [,e]=span(t);let tg=ti;if(!t.weekends)while(isWE(tg))tg++;if(e>tg){delete t.planned;ch=true}}
  if(ch)commit()}
 function render(){renderList();renderTL();renderBottom();syncReminders();requestAnimationFrame(()=>{placeV();placeScrub()})}
+$('#hQ').addEventListener('input',()=>{if(!tab)return;hQuery[tab]=$('#hQ').value;renderBottom()});
+$('#hQ').addEventListener('keydown',e=>{if(e.key==='Escape'){hQuery[tab]='';renderBottom()}});
+$('#hX').onclick=()=>{if(tab)hQuery[tab]='';$('#hQ').value='';renderBottom();$('#hQ').focus()};
 $('#tabDone').onclick=()=>{tab=tab==='done'?null:'done';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('#tabDel').onclick=()=>{tab=tab==='del'?null:'del';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('#tabProj').onclick=()=>{tab=tab==='proj'?null:'proj';renderBottom();tab&&$('#sheet').scrollIntoView({behavior:'smooth',block:'nearest'})};
