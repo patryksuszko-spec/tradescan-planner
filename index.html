@@ -321,6 +321,11 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 .lcard label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 .lcard input{width:100%;font:16px Figtree,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);user-select:text}
 .lerr{color:var(--late);font-size:14px;min-height:1em;margin:10px 0 0}
+body:has(#login:not([hidden])) #mic,body:has(#login:not([hidden])) #prBtn,body:has(#joinCard:not([hidden])) #mic,body:has(#joinCard:not([hidden])) #prBtn{display:none!important}
+.lnew{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-weight:700}
+.lpriv{margin:14px 0 0;font-size:13px;text-align:center}.lpriv a,.lcard .hint a{color:#1a73e8}
+.lcard[hidden]{display:none}.suBig{display:block;width:100%;text-align:left;padding:16px 18px;margin:0 0 12px;font-size:18px;line-height:1.25}
+.suBig small{display:block;font-size:14px;font-weight:600;opacity:.85;margin-top:4px}
 </style>
 
 <div class="wrap">
@@ -328,7 +333,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <div><h1>Ganttalk</h1></div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><select id="planSel" hidden aria-label="Which plan to show"></select><button class="btn ghost" id="crewBtn" hidden>👥 Crew</button><button class="btn ghost" id="remBtn">🔔 Daily email</button><button class="btn ghost" id="toToday">Today</button><button class="btn ghost" id="acctBtn" type="button" aria-label="Account and help" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></div>
 </header>
-<div id="acctMenu" role="menu" hidden><div class="who" id="acctWho"></div><button type="button" role="menuitem" id="acctCrew" hidden>👷 Manage crew</button><button type="button" role="menuitem" id="acctGuide">📖 User guide</button><button type="button" role="menuitem" id="acctOut">Sign out</button></div>
+<div id="acctMenu" role="menu" hidden><div class="who" id="acctWho"></div><button type="button" role="menuitem" id="acctCrew" hidden>👷 Manage crew</button><button type="button" role="menuitem" id="acctGuide">📖 User guide</button><button type="button" role="menuitem" id="acctPriv">🔒 Privacy policy</button><button type="button" role="menuitem" id="acctOut">Sign out</button><button type="button" role="menuitem" id="acctDel" style="color:#e5352b">Delete my account</button></div>
 <dialog id="guideDlg" aria-label="Ganttalk user guide"><div class="gh"><h3>Ganttalk user guide</h3><button class="btn ghost" type="button" id="guideClose">Close</button></div><div class="gb">
 <div class="vid"><span style="font-size:26px">▶</span><div style="flex:1"><b>How-to video</b><div class="hint" id="guideVidNote" style="margin:2px 0 0">A 2½-minute tour of everything below.</div></div><a class="btn" id="guideVid" target="_blank" rel="noopener" hidden>Watch</a></div>
 <h4>1. Catch ideas fast (iPhone and iPad)</h4><ul>
@@ -391,12 +396,42 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <p id="loginErr" class="lerr"></p>
  <button class="btn" id="loginBtn" style="width:100%;margin-top:6px">Sign in</button>
  <button class="sm" type="button" id="forgot" style="margin-top:12px">Forgot password?</button>
-</form></div>
+ <div class="lnew"><span>New to Ganttalk?</span><button class="btn ghost" type="button" id="toSignup">Create account</button></div>
+ <p class="lpriv"><a href="privacy.html">Privacy policy</a></p>
+</form>
+<form id="suChoose" class="lcard" hidden><h2>Create account</h2><p class="sub" style="margin:0 0 14px">Who are you?</p>
+ <button class="btn suBig" type="button" id="suOwner">I'm the Owner<small>I run the jobs and plan the work. Starts with a 1-week free trial.</small></button>
+ <button class="btn ghost suBig" type="button" id="suCrew">I'm Crew<small>I work for someone who uses Ganttalk.</small></button>
+ <button class="sm" type="button" data-back style="margin-top:14px">‹ Back to sign in</button></form>
+<form id="suCrewInfo" class="lcard" hidden><h2>Joining a crew?</h2>
+ <p style="font-size:17px;line-height:1.45">Crew don't sign up here. Ask the owner you work for to add you in <b>Manage crew</b>. You'll get an email from them with a link to set your password, and then you're in.</p>
+ <button class="btn" type="button" data-back style="width:100%;margin-top:8px">Back to sign in</button></form>
+<form id="suForm" class="lcard" hidden><h2>Create your account</h2><p class="sub" style="margin:0 0 4px">You're the owner. You can add your crew later.</p>
+ <label for="suName">Your name</label><input id="suName" autocomplete="name" maxlength="60" required>
+ <label for="suBiz">Company name (optional)</label><input id="suBiz" autocomplete="organization" maxlength="80">
+ <label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="username" required>
+ <label for="suPw">Password</label><input id="suPw" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+ <label for="suPw2">Type it again</label><input id="suPw2" type="password" autocomplete="new-password" minlength="8" required>
+ <p class="hint" style="margin:12px 0 0">By creating an account you agree to the <a href="privacy.html">privacy policy</a>.</p>
+ <p id="suErr" class="lerr"></p><button class="btn" id="suBtn" style="width:100%;margin-top:6px">Create account</button>
+ <button class="sm" type="button" data-back style="margin-top:12px">‹ Back to sign in</button></form>
+<form id="suVerify" class="lcard" hidden><h2>Check your email</h2>
+ <p style="font-size:17px;line-height:1.45">We sent a link to <b id="suVerEmail"></b>. Open it to confirm your email, then come back and press the button below.</p>
+ <p class="hint">Can't find it? Look in your junk or spam folder.</p>
+ <p id="suVerErr" class="lerr"></p><button class="btn" type="button" id="suVerDone" style="width:100%;margin-top:6px">I've confirmed my email</button>
+ <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px"><button class="sm" type="button" id="suVerAgain">Send it again</button><button class="sm" type="button" id="suVerOut">Sign out</button></div></form>
+</div>
 <div id="joinCard" hidden><form class="jc" id="joinForm"><h2>Welcome to Ganttalk</h2><p class="hint" id="joinSub" style="margin:0">Checking your invite…</p>
  <label for="joinEmail">Email</label><input id="joinEmail" type="email" readonly autocomplete="username">
  <label for="joinPw">Choose a password</label><input id="joinPw" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
  <label for="joinPw2">Type it again</label><input id="joinPw2" type="password" autocomplete="new-password" minlength="8" required>
  <p id="joinErr"></p><button class="btn" id="joinBtn" disabled>Set password and sign in</button></form></div>
+<button type="button" id="delBtn" hidden></button>
+<dialog id="delDlg"><form method="dialog" id="delForm"><h3 style="margin:0 0 8px;font-size:26px">Delete my account</h3>
+ <p style="font-size:17px;line-height:1.45">This permanently deletes your Ganttalk login and everything in it: your projects, tasks, notes, history, backups and crew invites. People on your crew lose access. <b>It can't be undone.</b></p>
+ <label for="delPw">Type your password to confirm</label><input id="delPw" type="password" autocomplete="current-password">
+ <p id="delErr" class="lerr"></p>
+ <div class="drow"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn" type="button" id="delGo" style="background:linear-gradient(180deg,#ff6b5e,#e5352b);box-shadow:0 2px 0 #a3241c">Delete my account</button></div></form></dialog>
 <dialog id="cdlg"><form method="dialog" id="cform"><h3 style="margin:0 0 6px">Manage crew</h3>
  <p class="hint" style="margin:0 0 12px">People you add here can see this plan and mark tasks finished. They can't move, archive or delete anything. Each one gets an email from you with a link to set their password.</p>
  <div id="crewList"></div>
@@ -786,9 +821,11 @@ $('#remBtn').onclick=()=>{const {on,at}=remPrefs();$('#remOn').checked=on;$('#re
 const GUIDE_VIDEO='';// YouTube link for the how-to video goes here
 {const m=$('#acctMenu'),btn=$('#acctBtn');const close=()=>{m.hidden=true;btn.setAttribute('aria-expanded','false')};
  btn.onclick=e=>{e.stopPropagation();if(!m.hidden){close();return}const r=btn.getBoundingClientRect();m.style.top=(r.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';
-  $('#acctWho').textContent=window.__acctEmail?'Signed in as '+window.__acctEmail:'Ganttalk';$('#acctOut').hidden=$('#signout').hidden;$('#acctCrew').hidden=$('#crewBtn').hidden||viewOnly;m.hidden=false;btn.setAttribute('aria-expanded','true');$('#acctGuide').focus()};
+  $('#acctWho').textContent=window.__acctEmail?'Signed in as '+window.__acctEmail:'Ganttalk';$('#acctOut').hidden=$('#signout').hidden;$('#acctDel').hidden=$('#signout').hidden;$('#acctCrew').hidden=$('#crewBtn').hidden||viewOnly;m.hidden=false;btn.setAttribute('aria-expanded','true');$('#acctGuide').focus()};
  document.addEventListener('click',e=>{if(!m.hidden&&!m.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  $('#acctOut').onclick=()=>{close();$('#signout').click()};
+ $('#acctPriv').onclick=()=>{close();location.href='privacy.html'};
+ $('#acctDel').onclick=()=>{close();$('#delBtn').click()};
  $('#acctCrew').onclick=()=>{close();$('#crewBtn').click()};
  $('#acctGuide').onclick=()=>{close();const a=$('#guideVid');if(GUIDE_VIDEO){a.href=GUIDE_VIDEO;a.hidden=false;$('#guideVidNote').textContent='A 2½-minute tour of everything below.'}else{a.hidden=true;$('#guideVidNote').textContent='The how-to video is coming soon.'}$('#guideDlg').showModal();$('#guideDlg').scrollTop=0};
  $('#guideClose').onclick=()=>$('#guideDlg').close();}
@@ -1324,8 +1361,8 @@ render();setTimeout(()=>goToday(),60);
 setInterval(()=>{const n=new Date();n.setHours(0,0,0,0);if(+n!==+today&&!$('#dlg').open&&!busy&&!talking&&!(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)&&document.activeElement.value))location.reload()},60000);
 const timer=setTimeout(()=>status('Can’t reach your saved plan yet'),12000);
 const {initializeApp,deleteApp}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js');
-const {getAuth,initializeAuth,inMemoryPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,signOut,setPersistence,browserLocalPersistence,sendPasswordResetEmail,verifyPasswordResetCode,confirmPasswordReset}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
-const {initializeFirestore,memoryLocalCache,doc,onSnapshot,setDoc,deleteDoc,collection,query,where,getDocs,runTransaction}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
+const {getAuth,initializeAuth,inMemoryPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,signOut,setPersistence,browserLocalPersistence,sendPasswordResetEmail,verifyPasswordResetCode,confirmPasswordReset,updateProfile,reauthenticateWithCredential,EmailAuthProvider,deleteUser}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
+const {getDoc,initializeFirestore,memoryLocalCache,doc,onSnapshot,setDoc,deleteDoc,collection,query,where,getDocs,runTransaction}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
 const CFG={apiKey:"AIzaSyDabZuRCluKku2JUe5OQqcfmoxH1gcQTWo",authDomain:"tradescan-app.firebaseapp.com",projectId:"tradescan-app",storageBucket:"tradescan-app.firebasestorage.app",messagingSenderId:"580746252412",appId:"1:580746252412:web:ac30b13ec63156c42779f9"},APPCHECK_KEY='6LfqrDouAAAAAAApvWSLSim3qg7NhGImdKJ99kBO';
 const app=initializeApp(CFG);
 const {initializeAppCheck,ReCaptchaEnterpriseProvider}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js');
@@ -1373,7 +1410,7 @@ function openMine(){viewOnly=false;document.body.classList.remove('viewonly');ba
   backup:(key,m)=>setDoc(doc(fdb,'accounts',me.uid,'planner','main','backups',key),{at:Date.now(),plan:m}),
   tx:fn=>runTransaction(fdb,async t=>{const cur=await t.get(ref);const m=fn(cur.exists()?plain(cur.data()):null);t.set(ref,m);return m})};
  planUnsubs.push(onSnapshot(ref,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache)clearTimeout(timer);
-  if(!s.exists()){if(!s.metadata.fromCache){clearTimeout(timer);if(links.length){openShared(links[0]);return}status('No tasks yet');docRefHasPlan=false;$('#imp').hidden=invites.length>0}return}
+  if(!s.exists()){if(!s.metadata.fromCache){clearTimeout(timer);if(links.length){openShared(links[0]);return}status('No tasks yet');docRefHasPlan=false;if(!invites.length&&state.rev<0){state={areas:[{id:uid(),name:'My first project',color:'#1a73e8'}],tasks:[],rev:1,prefs:{},crewEmails:[]};render();save()}}return}
   docRefHasPlan=true;
   $('#imp').hidden=true;
   const d=s.data();
@@ -1455,6 +1492,42 @@ async function inviteAccount(em){const a2app=initializeApp(CFG,'invite-'+Date.no
  catch(e){if(e.code==='auth/email-already-in-use')return 'exists';throw e}
  finally{deleteApp(a2app).catch(()=>{})}}
 
+// ---- sign-up (owners), email check, and deleting an account ----
+const lcards=['loginForm','suChoose','suCrewInfo','suForm','suVerify'];const showCard=id=>lcards.forEach(c=>$('#'+c).hidden=c!==id);
+$('#toSignup').onclick=()=>showCard('suChoose');$('#suOwner').onclick=()=>{showCard('suForm');$('#suName').focus()};$('#suCrew').onclick=()=>showCard('suCrewInfo');
+document.querySelectorAll('#login [data-back]').forEach(b=>b.onclick=()=>showCard('loginForm'));
+let signingUp=false;
+$('#suForm').addEventListener('submit',async e=>{e.preventDefault();const er=$('#suErr');er.textContent='';
+ const nm=$('#suName').value.trim().replace(/\s+/g,' ').slice(0,60),biz=$('#suBiz').value.trim().slice(0,80),em=$('#suEmail').value.trim().toLowerCase(),p1=$('#suPw').value,p2=$('#suPw2').value;
+ if(!nm){er.textContent='Type your name.';return}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){er.textContent='That doesn\'t look like an email address.';return}
+ if(p1.length<8){er.textContent='Use at least 8 characters for the password.';return}if(p1!==p2){er.textContent='The two passwords don\'t match.';return}
+ $('#suBtn').disabled=true;$('#suBtn').textContent='Creating…';signingUp=true;
+ try{const c=await createUserWithEmailAndPassword(auth,em,p1);await updateProfile(c.user,{displayName:nm});try{localStorage.setItem('tsBiz',biz)}catch(_){}
+  await sendEmailVerification(c.user);$('#suPw').value=$('#suPw2').value='';showVerify(c.user)}
+ catch(x){er.textContent=x.code==='auth/email-already-in-use'?'That email already has an account. Go back and sign in, or use Forgot password.':x.code==='auth/weak-password'?'Pick a stronger password.':'Could not create the account ('+(x.code||'error')+').'}
+ signingUp=false;$('#suBtn').disabled=false;$('#suBtn').textContent='Create account'});
+function showVerify(u){$('#login').hidden=false;showCard('suVerify');$('#suVerEmail').textContent=u.email||'';$('#suVerErr').textContent=''}
+$('#suVerDone').onclick=async()=>{const u=auth.currentUser;if(!u)return;$('#suVerErr').textContent='';
+ try{await u.reload();if(!auth.currentUser.emailVerified){$('#suVerErr').textContent='Not confirmed yet. Open the link in the email first.';return}
+  await auth.currentUser.getIdToken(true);$('#login').hidden=true;showCard('loginForm');startUser(auth.currentUser)}catch(x){$('#suVerErr').textContent='Could not check ('+(x.code||'error')+').'}};
+$('#suVerAgain').onclick=async()=>{try{await sendEmailVerification(auth.currentUser);$('#suVerErr').textContent='Sent again. Check your inbox and junk folder.'}catch(x){$('#suVerErr').textContent=x.code==='auth/too-many-requests'?'Wait a minute before sending again.':'Could not send ('+(x.code||'error')+').'}};
+$('#suVerOut').onclick=()=>signOut(auth);
+// deleting an account: password again, then everything goes
+$('#delBtn').onclick=()=>{$('#delPw').value='';$('#delErr').textContent='';$('#delGo').dataset.sure='';$('#delGo').textContent='Delete my account';$('#delDlg').showModal()};
+$('#delGo').onclick=async()=>{const er=$('#delErr'),b=$('#delGo'),u=auth.currentUser;er.textContent='';if(!u)return;
+ if(!$('#delPw').value){er.textContent='Type your password first.';return}
+ if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete forever';setTimeout(()=>{if(b.dataset.sure){b.dataset.sure='';b.textContent='Delete my account'}},5000);return}
+ b.disabled=true;b.textContent='Deleting…';
+ try{await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,$('#delPw').value));
+  if((await getDoc(doc(fdb,'admins',u.uid)).catch(()=>null))?.exists()){er.textContent='This is the main TradeScan3D owner account. It can\'t be deleted from the app.';b.disabled=false;b.textContent='Delete my account';b.dataset.sure='';return}
+  stopPlan();const plan=doc(fdb,'accounts',u.uid,'planner','main');
+  for(const sub of ['backups','finished'])for(const d of (await getDocs(collection(plan,sub)).catch(()=>({docs:[]}))).docs)await deleteDoc(d.ref).catch(()=>{});
+  for(const d of (await getDocs(collection(fdb,'accounts',u.uid,'invites')).catch(()=>({docs:[]}))).docs)await deleteDoc(d.ref).catch(()=>{});
+  for(const d of (await getDocs(query(collection(fdb,'crewLinks'),where('owner','==',u.uid))).catch(()=>({docs:[]}))).docs)await deleteDoc(d.ref).catch(()=>{});
+  await deleteDoc(plan).catch(()=>{});
+  try{localStorage.removeItem('tsUnsaved:'+u.uid);localStorage.removeItem('tsBiz')}catch(_){}
+  await deleteUser(u);$('#delDlg').close();showCard('loginForm');$('#loginErr').textContent='Your account and everything in it were deleted.'}
+ catch(x){er.textContent=x.code==='auth/invalid-credential'||x.code==='auth/wrong-password'?'Wrong password.':x.code==='auth/too-many-requests'?'Too many tries. Wait a few minutes.':'Could not delete ('+(x.code||'error')+'). Nothing was removed from your login.';b.disabled=false;b.textContent='Delete my account';b.dataset.sure=''}};
 // ---- crew invite link: set your password, then straight in ----
 if(window.__join){const J=$('#joinCard');J.hidden=false;try{hideLaunch()}catch(_){}
  const bad=()=>{$('#joinSub').textContent='This link has expired or was already used. Ask the person who invited you to press "Resend invite" in Manage crew, then use the newest email.';$('#joinBtn').disabled=true;['joinPw','joinPw2'].forEach(i=>$('#'+i).disabled=true)};
@@ -1468,12 +1541,16 @@ onAuthStateChanged(auth,async user=>{
  if(invUnsub){invUnsub();invUnsub=null;invites2={}}
  stopPlan();me=user;window.__acctEmail=user?.email||'';links=[];invites=[];$('#invite')?.remove();docRefHasPlan=true;
  $('#login').hidden=!!user;if(!user&&inApp)hideLaunch();$('#signout').hidden=!user;$('#crewBtn').hidden=true;$('#planSel').hidden=true;
- if(!user){clearTimeout(timer);status('Signed out');docRef=null;viewRef=null;clearTimeout(save.retry);viewOnly=false;document.body.classList.remove('viewonly');banner('');freshState();render();return} // nothing of the plan stays on screen after signing out
+ if(!user){clearTimeout(timer);status('Signed out');docRef=null;viewRef=null;clearTimeout(save.retry);viewOnly=false;document.body.classList.remove('viewonly');banner('');freshState();render();if(!signingUp&&$('#suVerify').hidden===false)showCard('loginForm');return} // nothing of the plan stays on screen after signing out
+ // a new owner must confirm their email before the plan opens (saving needs a confirmed address)
+ if(!user.emailVerified){showVerify(user);return}
+ startUser(user)});
+async function startUser(user){me=user;
  try{const q=await getDocs(query(collection(fdb,'crewLinks'),where('email','==',emailOf(user))));const all=q.docs.map(d=>d.data());links=all.filter(l=>crewOk[okKey(l)]);invites=all.filter(l=>!crewOk[okKey(l)])}catch(_){links=[];invites=[]}
  fillPlanSel();let pick='mine';try{pick=localStorage.getItem('tsPlan')||'mine'}catch(_){}
  if(pick!=='mine'&&links[+pick.slice(1)]){$('#planSel').value=pick;openShared(links[+pick.slice(1)])}else{$('#planSel').value='mine';openMine()}
  showInvite();
-});
+}
 }
 </script>
 
