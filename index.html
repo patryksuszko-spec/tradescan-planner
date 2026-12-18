@@ -367,10 +367,22 @@ const taskById=id=>state.tasks.find(x=>x.id===id);
 const preds=t=>(Array.isArray(t.after)?t.after:[]).map(taskById).filter(Boolean);
 const waitsOn=t=>preds(t).filter(p=>!p.status);              // not finished yet
 function dependsOn(a,b,seen=new Set()){if(a===b)return true;if(seen.has(a.id))return false;seen.add(a.id);return preds(a).some(p=>dependsOn(p,b,seen))}
+// Two devices can each make a link that is fine on its own but a circle together (A waits for B, B waits for A), and then every
+// save would push both further ahead. The link that closes the circle is left out; links the server already had (`first`) stay.
+function noLoops(tasks,first=[]){const by=new Map(tasks.map(t=>[t.id,t])),had=new Map(first.map(t=>[t.id,new Set(Array.isArray(t.after)?t.after:[])])),
+  links=new Map(tasks.map(t=>[t.id,[]])),drop=new Set(),key=(a,b)=>JSON.stringify([a,b]);
+ const reaches=(from,to)=>{const q=[from],seen=new Set(q);while(q.length){const id=q.pop();if(id===to)return true;for(const n of links.get(id)||[])if(!seen.has(n)){seen.add(n);q.push(n)}}return false};
+ for(const old of [true,false])for(const t of tasks)for(const f of Array.isArray(t.after)?t.after:[]){
+  if(!by.has(f)||!!had.get(t.id)?.has(f)!==old)continue;
+  if(reaches(f,t.id))drop.add(key(t.id,f));else links.get(t.id).push(f)}
+ if(!drop.size)return tasks;
+ return tasks.map(t=>{if(!Array.isArray(t.after))return t;const after=t.after.filter(f=>!drop.has(key(t.id,f)));
+  if(after.length===t.after.length)return t;const c={...t,after};if(!after.length)delete c.after;return c})}
 let ends=new Map();function snapEnds(){ends=new Map(state.tasks.filter(onChart).map(t=>[t.id,span(t)[1]]))}
 // when a task moves or changes length, everything waiting on it moves the same way;
 // then nothing may start before the day after every task it waits for has finished
-function linkFix(){const q=[],moved=new Map();
+function linkFix(){for(const c of noLoops(state.tasks)){const t=taskById(c.id);if(t!==c){if(c.after)t.after=c.after;else delete t.after}}   // a circle saved earlier
+ const q=[],moved=new Map();
  for(const t of state.tasks)if(onChart(t)&&ends.has(t.id)){const d=span(t)[1]-ends.get(t.id);if(d){moved.set(t.id,d);q.push(t.id)}}
  while(q.length){const id=q.shift(),d=moved.get(id);
   for(const s of state.tasks)if(onChart(s)&&!moved.has(s.id)&&(s.after||[]).includes(id)){const e0=span(s)[1];s.start=iso(addD(day0,span(s,dIdx(s.start)+d)[0]));moved.set(s.id,span(s)[1]-e0);q.push(s.id)}}
@@ -411,7 +423,7 @@ function mergeList(S=[],B=[],L=[]){const bm=new Map(B.map(x=>[x.id,J(x)])),lm=ne
  return res}
 function mergeState(S,B,L){S=S||{};B=B||{areas:[],tasks:[],prefs:{},crewEmails:[]};
  const pick=k=>J(L[k]??null)!==J(B[k]??null)?L[k]:S[k];
- return {areas:mergeList(S.areas||[],B.areas||[],L.areas||[]),tasks:mergeList(S.tasks||[],B.tasks||[],L.tasks||[]),
+ return {areas:mergeList(S.areas||[],B.areas||[],L.areas||[]),tasks:noLoops(mergeList(S.tasks||[],B.tasks||[],L.tasks||[]),S.tasks||[]),
   prefs:pick('prefs')||{},crewEmails:pick('crewEmails')||[],rev:Math.max(S.rev|0,L.rev|0)+1}}
 const plain=x=>JSON.parse(J(x));
 // Changes not on the server yet are also kept on this device, so a closed app, a reload or no signal never loses them.
