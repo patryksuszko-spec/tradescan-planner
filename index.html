@@ -1,5 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://www.google.com https://www.recaptcha.net https://apis.google.com https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/; script-src-attr 'none'; connect-src 'self' blob: data: https://*.googleapis.com https://www.google.com https://www.recaptcha.net https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; img-src 'self' data: blob: https://www.gstatic.com https://www.google.com; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src 'self' https://tradescan-app.firebaseapp.com https://www.google.com https://www.recaptcha.net; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<script>/* crew invite link (?mode=resetPassword&oobCode=…): keep the one-time code in memory and remove it from the address bar straight away */
+(()=>{try{const q=new URLSearchParams(location.search),c=q.get('oobCode');if(c&&q.get('mode')==='resetPassword'){window.__join={code:c};history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}})()</script>
 <script type="importmap">{"imports":{},"integrity":{"https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/dist/transformers.min.js":"sha384-1ADlDqSOVQN+xbi6802sdzjukvR/CFMYsTmIFcJaOFxvgS2m9qTq+czAgXaIbnKc"}}</script>
 <script>/* in the iPhone/iPad app, hide the planner from the first moment until "Enter planner" is pressed */try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.dictate)document.documentElement.className+=" applaunch"}catch(e){}</script>
 <style>html.applaunch body>*:not(#launch):not(#login){visibility:hidden!important}html.applaunch body{background:#f6f7f9}@media(prefers-color-scheme:dark){html.applaunch body{background:#0f1115}}</style>
@@ -43,7 +46,14 @@ body.viewonly .chip, body.viewonly .bar, body.viewonly .blab, body.viewonly .ahe
 body.viewonly .wk, body.viewonly .days input{pointer-events:none}
 #dform.ro button[value=del], #dform.ro button[value=save], #dform.ro #dun{display:none}
 #planSel{font:600 14px Figtree,sans-serif;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-.crewRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.crewRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.crewRow .who{min-width:0;flex:1}.crewRow .who b{display:block}.crewRow .who small{color:var(--mute);word-break:break-all}.crewRow .st{font-size:12px;color:var(--mute);display:block;margin-top:2px}.crewRow .st.ok{color:#0f9d58}
+/* crew invite: set your password */
+#joinCard{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}#joinCard[hidden]{display:none}
+#joinCard .jc{width:min(440px,100%);background:var(--panel);border:3px solid #1a73e8;border-radius:20px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#joinCard h2{margin:0 0 6px;font:800 24px Figtree,sans-serif}#joinCard label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+#joinCard input{width:100%;box-sizing:border-box;font:16px Figtree,sans-serif;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#joinCard .btn{width:100%;margin-top:16px;font-size:17px;padding:14px}#joinErr{color:#e5352b;min-height:20px;margin:10px 0 0}
 .viewbanner{background:#fff4d6;color:#5c4400;border-radius:12px;padding:8px 12px;font-weight:600;margin:0 0 10px}
 .chip,.bar,.blab{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tl{max-height:min(70vh,760px)}
@@ -306,7 +316,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <div><h1>Ganttalk</h1></div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><select id="planSel" hidden aria-label="Which plan to show"></select><button class="btn ghost" id="crewBtn" hidden>👥 Crew</button><button class="btn ghost" id="remBtn">🔔 Daily email</button><button class="btn ghost" id="toToday">Today</button><button class="btn ghost" id="acctBtn" type="button" aria-label="Account and help" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></div>
 </header>
-<div id="acctMenu" role="menu" hidden><div class="who" id="acctWho"></div><button type="button" role="menuitem" id="acctCrew" hidden>👷 Crew: add or remove people</button><button type="button" role="menuitem" id="acctGuide">📖 User guide</button><button type="button" role="menuitem" id="acctOut">Sign out</button></div>
+<div id="acctMenu" role="menu" hidden><div class="who" id="acctWho"></div><button type="button" role="menuitem" id="acctCrew" hidden>👷 Manage crew</button><button type="button" role="menuitem" id="acctGuide">📖 User guide</button><button type="button" role="menuitem" id="acctOut">Sign out</button></div>
 <dialog id="guideDlg" aria-label="Ganttalk user guide"><div class="gh"><h3>Ganttalk user guide</h3><button class="btn ghost" type="button" id="guideClose">Close</button></div><div class="gb">
 <div class="vid"><span style="font-size:26px">▶</span><div style="flex:1"><b>How-to video</b><div class="hint" id="guideVidNote" style="margin:2px 0 0">A 2½-minute tour of everything below.</div></div><a class="btn" id="guideVid" target="_blank" rel="noopener" hidden>Watch</a></div>
 <h4>1. Catch ideas fast (iPhone and iPad)</h4><ul>
@@ -370,10 +380,16 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <button class="btn" id="loginBtn" style="width:100%;margin-top:6px">Sign in</button>
  <button class="sm" type="button" id="forgot" style="margin-top:12px">Forgot password?</button>
 </form></div>
-<dialog id="cdlg"><form method="dialog" id="cform"><h3 style="margin:0 0 6px">Crew</h3>
- <p class="hint" style="margin:0 0 12px">People you add here can see this plan and mark tasks finished. They can't move, add or delete anything.</p>
+<div id="joinCard" hidden><form class="jc" id="joinForm"><h2>Welcome to Ganttalk</h2><p class="hint" id="joinSub" style="margin:0">Checking your invite…</p>
+ <label for="joinEmail">Email</label><input id="joinEmail" type="email" readonly autocomplete="username">
+ <label for="joinPw">Choose a password</label><input id="joinPw" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+ <label for="joinPw2">Type it again</label><input id="joinPw2" type="password" autocomplete="new-password" minlength="8" required>
+ <p id="joinErr"></p><button class="btn" id="joinBtn" disabled>Set password and sign in</button></form></div>
+<dialog id="cdlg"><form method="dialog" id="cform"><h3 style="margin:0 0 6px">Manage crew</h3>
+ <p class="hint" style="margin:0 0 12px">People you add here can see this plan and mark tasks finished. They can't move, archive or delete anything. Each one gets an email from you with a link to set their password.</p>
  <div id="crewList"></div>
- <label for="crewEmail">Add someone by email</label>
+ <label for="crewName">Name</label><input id="crewName" type="text" autocomplete="off" maxlength="60" placeholder="First and last name">
+ <label for="crewEmail">Email</label>
  <div style="display:flex;gap:8px"><input id="crewEmail" type="email" autocomplete="off" placeholder="name@example.com" style="flex:1"><button type="button" class="btn" id="crewAdd">Add</button></div>
  <p class="hint" id="crewMsg" style="margin:10px 0 0"></p>
  <div class="drow"><button class="btn" value="close">Done</button></div></form></dialog>
@@ -1296,7 +1312,7 @@ render();setTimeout(()=>goToday(),60);
 setInterval(()=>{const n=new Date();n.setHours(0,0,0,0);if(+n!==+today&&!$('#dlg').open&&!busy&&!talking&&!(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)&&document.activeElement.value))location.reload()},60000);
 const timer=setTimeout(()=>status('Can’t reach your saved plan yet'),12000);
 const {initializeApp,deleteApp}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js');
-const {getAuth,initializeAuth,inMemoryPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,signOut,setPersistence,browserLocalPersistence,sendPasswordResetEmail}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
+const {getAuth,initializeAuth,inMemoryPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,signOut,setPersistence,browserLocalPersistence,sendPasswordResetEmail,verifyPasswordResetCode,confirmPasswordReset}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
 const {initializeFirestore,memoryLocalCache,doc,onSnapshot,setDoc,deleteDoc,collection,query,where,getDocs,runTransaction}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
 const CFG={apiKey:"AIzaSyDabZuRCluKku2JUe5OQqcfmoxH1gcQTWo",authDomain:"tradescan-app.firebaseapp.com",projectId:"tradescan-app",storageBucket:"tradescan-app.firebasestorage.app",messagingSenderId:"580746252412",appId:"1:580746252412:web:ac30b13ec63156c42779f9"},APPCHECK_KEY='6LfqrDouAAAAAAApvWSLSim3qg7NhGImdKJ99kBO';
 const app=initializeApp(CFG);
@@ -1379,41 +1395,65 @@ $('#planSel').addEventListener('change',e=>{const v=e.target.value;try{localStor
  if(v==='mine')openMine();else openShared(links[+v.slice(1)])});
 
 // ---- crew list (owner side)
-function crewRows(){const L=$('#crewList');const list=state.crewEmails||[];
- L.innerHTML=list.length?'':'<p class="hint" style="margin:0 0 10px">Nobody yet.</p>';
- list.forEach(em=>{const r=document.createElement('div');r.className='crewRow';const n=document.createElement('span');n.textContent=em;
-  const b=document.createElement('button');b.type='button';b.className='sm red';b.textContent='Remove';b.onclick=()=>removeCrew(em);r.append(n,b);L.append(r)})}
-$('#crewBtn').onclick=()=>{$('#crewMsg').textContent='';$('#crewEmail').value='';crewRows();$('#cdlg').showModal()};
+// ---- Manage crew: names, emails and where each invite is up to ----
+let invUnsub=null,invites2={};
+const crewName=em=>((state.prefs||{}).crewNames||{})[em]||'';
+function watchInvites(){if(invUnsub||!me||viewOnly)return;try{invUnsub=onSnapshot(collection(fdb,'accounts',me.uid,'invites'),s=>{invites2={};s.forEach(d=>invites2[d.id]=d.data());if($('#cdlg').open)crewRows()},()=>{})}catch(_){}}
+function crewRows(){const L=$('#crewList');const list=state.crewEmails||[];L.replaceChildren();
+ if(!list.length){const p=document.createElement('p');p.className='hint';p.style.margin='0 0 10px';p.textContent='Nobody yet.';L.append(p);return}
+ list.forEach(em=>{const r=document.createElement('div');r.className='crewRow';const w=document.createElement('div');w.className='who';
+  const nm=document.createElement('b');nm.textContent=crewName(em)||em;const sm=document.createElement('small');sm.textContent=crewName(em)?em:'';
+  const iv=invites2[em],st=document.createElement('span');st.className='st';
+  st.textContent=!iv?'':iv.status==='pending'?'Invite email on its way…':iv.status==='sent'?'Invite emailed '+fmtAt(iv.sentAt)+'. The link works for 1 hour.':iv.status==='error'?'Invite could not be sent. Press Resend.':'';
+  w.append(nm,sm,st);
+  const rs=document.createElement('button');rs.type='button';rs.className='sm';rs.textContent='Resend invite';rs.onclick=()=>sendInvite(em,true);
+  const b=document.createElement('button');b.type='button';b.className='sm red';b.textContent='Remove';b.onclick=()=>removeCrew(em);r.append(w,rs,b);L.append(r)})}
+$('#crewBtn').onclick=()=>{$('#crewMsg').textContent='';$('#crewEmail').value='';$('#crewName').value='';watchInvites();crewRows();$('#cdlg').showModal()};
 $('#crewAdd').onclick=()=>addCrew();
 $('#crewEmail').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCrew()}});
 const linkId=em=>em+'__'+me.uid;
-async function addCrew(){const em=$('#crewEmail').value.trim().toLowerCase();const msg=$('#crewMsg');
+// the invite is a request saved in your own account; your Google script picks it up within a minute and emails it from your Gmail
+async function sendInvite(em,again){const msg=$('#crewMsg');
+ try{await setDoc(doc(fdb,'accounts',me.uid,'invites',em),{email:em,name:crewName(em).slice(0,60),from:String(me.displayName||emailOf(me).split('@')[0]).slice(0,60),status:'pending',at:Date.now()});
+  if(again)msg.textContent='A new invite is on its way to '+em+'.'}
+ catch(e){msg.textContent='Could not send the invite ('+(e.code||'error')+').'}}
+async function addCrew(){const em=$('#crewEmail').value.trim().toLowerCase(),nm=$('#crewName').value.trim().replace(/\s+/g,' ').slice(0,60);const msg=$('#crewMsg');
+ if(!nm){msg.textContent='Type their name first.';$('#crewName').focus();return}
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){msg.textContent='That doesn\'t look like an email address.';return}
  if(em===emailOf(me)){msg.textContent='That\'s you.';return}
  if((state.crewEmails||[]).includes(em)){msg.textContent='Already on your crew.';return}
  $('#crewAdd').disabled=true;msg.textContent='Adding…';
- try{state.crewEmails=[...(state.crewEmails||[]),em];commit();
+ try{state.crewEmails=[...(state.crewEmails||[]),em];state.prefs={...(state.prefs||{}),crewNames:{...((state.prefs||{}).crewNames||{}),[em]:nm}};commit();
   await setDoc(doc(fdb,'crewLinks',linkId(em)),{email:em,owner:me.uid,ownerName:String(me.displayName||emailOf(me).split('@')[0]).slice(0,80),ownerEmail:emailOf(me),plan:'main'});
-  const r=await inviteAccount(em);
-  msg.textContent=r==='created'?'Added. '+em+' will get two emails: one to confirm their address and one to set a password. Then they sign in at this same page.'
-   :'Added. '+em+' already has a Ganttalk login, so they can sign in now and pick your plan at the top.';
-  $('#crewEmail').value='';crewRows()}
+  await inviteAccount(em);await sendInvite(em,false);
+  msg.textContent='Added '+nm+'. An email from you with their set-password link goes out within a minute or two.';
+  $('#crewEmail').value='';$('#crewName').value='';crewRows()}
  catch(e){msg.textContent='Could not add ('+(e.code||e.message||'error')+').'}
  $('#crewAdd').disabled=false}
 async function removeCrew(em){state.crewEmails=(state.crewEmails||[]).filter(x=>x!==em);commit();crewRows();
- try{await deleteDoc(doc(fdb,'crewLinks',linkId(em)))}catch(_){}}
+ try{await deleteDoc(doc(fdb,'crewLinks',linkId(em)))}catch(_){}try{await deleteDoc(doc(fdb,'accounts',me.uid,'invites',em))}catch(_){}}
 // makes a login for a new crew member without signing you out: a throwaway second connection does it
 async function inviteAccount(em){const a2app=initializeApp(CFG,'invite-'+Date.now());
  try{initializeAppCheck(a2app,{provider:new ReCaptchaEnterpriseProvider(APPCHECK_KEY),isTokenAutoRefreshEnabled:false})}catch(_){}
  const a2=initializeAuth(a2app,{persistence:inMemoryPersistence});
  try{const pw=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>('0'+b.toString(16)).slice(-2)).join('')+'aA1!';
   const cred=await createUserWithEmailAndPassword(a2,em,pw);
-  // one email only: the set-your-password link (finishing it also confirms the address)
-  await sendPasswordResetEmail(a2,em);await signOut(a2);return 'created'}
+  // no email from here: the invite (with the set-password link) comes from your own Gmail
+  await signOut(a2);return 'created'}
  catch(e){if(e.code==='auth/email-already-in-use')return 'exists';throw e}
  finally{deleteApp(a2app).catch(()=>{})}}
 
+// ---- crew invite link: set your password, then straight in ----
+if(window.__join){const J=$('#joinCard');J.hidden=false;try{hideLaunch()}catch(_){}
+ const bad=()=>{$('#joinSub').textContent='This link has expired or was already used. Ask the person who invited you to press "Resend invite" in Manage crew, then use the newest email.';$('#joinBtn').disabled=true;['joinPw','joinPw2'].forEach(i=>$('#'+i).disabled=true)};
+ verifyPasswordResetCode(auth,window.__join.code).then(em=>{window.__join.email=em;$('#joinEmail').value=em;$('#joinSub').textContent='Choose a password to finish setting up your account. Your email is your username.';$('#joinBtn').disabled=false;$('#joinPw').focus()}).catch(bad);
+ $('#joinForm').addEventListener('submit',async e=>{e.preventDefault();const p1=$('#joinPw').value,p2=$('#joinPw2').value,er=$('#joinErr');er.textContent='';
+  if(p1.length<8){er.textContent='Use at least 8 characters.';return}if(p1!==p2){er.textContent='The two passwords don\'t match.';return}
+  $('#joinBtn').disabled=true;$('#joinBtn').textContent='Setting up…';
+  try{await confirmPasswordReset(auth,window.__join.code,p1);await signInWithEmailAndPassword(auth,window.__join.email,p1);window.__join=null;J.hidden=true;$('#joinPw').value=$('#joinPw2').value=''}
+  catch(x){if(/expired|invalid-action/.test(x.code||''))bad();else{er.textContent='Something went wrong ('+(x.code||'error')+'). Try again.';$('#joinBtn').disabled=false}$('#joinBtn').textContent='Set password and sign in'}})}
 onAuthStateChanged(auth,async user=>{
+ if(invUnsub){invUnsub();invUnsub=null;invites2={}}
  stopPlan();me=user;window.__acctEmail=user?.email||'';links=[];invites=[];$('#invite')?.remove();docRefHasPlan=true;
  $('#login').hidden=!!user;if(!user&&inApp)hideLaunch();$('#signout').hidden=!user;$('#crewBtn').hidden=true;$('#planSel').hidden=true;
  if(!user){clearTimeout(timer);status('Signed out');docRef=null;viewRef=null;clearTimeout(save.retry);viewOnly=false;document.body.classList.remove('viewonly');banner('');freshState();render();return} // nothing of the plan stays on screen after signing out
