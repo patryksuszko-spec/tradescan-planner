@@ -232,7 +232,16 @@ body.viewonly .nadd{display:none}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px;width:min(380px,92vw)}
 /* every pop-up sits in the middle of the screen; if it is taller than the screen it starts at the top and scrolls inside */
 dialog[open]{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;margin:auto}
-dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+/* every pop-up has a strong blue border so it never blends into the page behind it */
+dialog[open]{border:3px solid #1a73e8!important;box-shadow:0 0 0 6px rgba(26,115,232,.22),0 30px 80px rgba(0,0,0,.5)!important}
+/* a task's details open big: nearly the whole screen, with the notes taking all the spare room */
+#dlg[open],#notesDlg[open]{width:min(880px,calc(100vw - 24px))!important;max-width:none;height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;padding:22px}
+#dform{display:flex;flex-direction:column;flex:1 0 auto;min-height:100%}
+#dnotes,#ndNotes{flex:1 0 280px;display:flex;flex-direction:column}
+#dnotes .nlist,#ndNotes .nlist{flex:1 1 auto;max-height:none;min-height:140px}
+#notesDlg .drow{justify-content:center!important}#notesDlg .drow .btn{min-width:200px;font-size:18px;padding:14px 28px}
+#notesDlg h3{font-size:22px}
 html.phone dialog:not(#depAsk){width:calc(100vw - 20px)!important;max-width:none}
 html.phone #dlg{padding:20px}
 dialog label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
@@ -376,7 +385,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <p class="hint" id="remWhere" style="margin:10px 0 0"></p>
  <div class="drow"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="save">Save</button></div></form></dialog>
 <dialog id="depAsk"><form method="dialog"><p id="depQ" hidden></p><div class="drow" style="justify-content:center"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="yes">Add as a dependent task</button></div></form></dialog>
-<dialog id="notesDlg"><h3 id="ndTitle"></h3><p id="ndSub" class="hint" style="margin:0"></p><dl id="ndInfo"></dl><div class="notes" id="ndNotes"></div><div class="drow" style="justify-content:flex-end;margin-top:12px"><button class="btn" type="button" onclick="this.closest('dialog').close()">Close</button></div></dialog>
+<dialog id="notesDlg"><h3 id="ndTitle"></h3><p id="ndSub" class="hint" style="margin:0"></p><dl id="ndInfo"></dl><div class="notes" id="ndNotes"></div><div class="drow" style="justify-content:flex-end;margin-top:12px"><button class="btn" type="button" id="ndClose">Close</button></div></dialog>
 <dialog id="dlg"><form method="dialog" id="dform">
  <h3 id="dtitle" style="margin:0 0 4px;font-size:18px"></h3>
  <label for="dname">Task</label><textarea id="dname" class="grow" rows="1"></textarea>
@@ -655,8 +664,10 @@ $('#sheet').addEventListener('click',e=>{const r=e.target.closest('tr[data-t]');
  if(t.status==='done')row('Finished',t.finished?short(t.finished):'');if(t.status==='deleted')row('Archived',t.deleted?short(t.deleted):'');
  const ps=preds(t);if(ps.length)row('Waited for',ps.map(p=>p.name).join(', '));
  if(t.createdAt)row('Entered',fmtAt(t.createdAt));if(t.finishedAt)row('Marked finished',fmtAt(t.finishedAt));
- paintNotes($('#ndNotes'),t);$('#notesDlg').showModal();$('#ndNotes .nlist').scrollTop=1e9});
+ paintNotes($('#ndNotes'),t);$('#notesDlg').showModal();document.activeElement?.blur?.();$('#ndNotes .nlist').scrollTop=1e9});
 $('#notesDlg').addEventListener('close',()=>renderBottom());
+$('#ndClose').addEventListener('click',()=>$('#notesDlg').close());
+$('#notesDlg').addEventListener('click',e=>{if(e.target===$('#notesDlg')){const r=$('#notesDlg').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('#notesDlg').close()}});
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const t=state.tasks.find(x=>x.id===b.closest('tr').dataset.t);
  if(b.dataset.act==='kill'){ // permanent: ask once on the button itself
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete forever?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete'}},3000);return}
