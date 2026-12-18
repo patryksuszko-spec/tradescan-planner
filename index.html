@@ -10,7 +10,7 @@ if(ph){const k=0.8;m.setAttribute('content','width=device-width,initial-scale='+
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1a8cff">
 <style>html,body{margin:0}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}</style>
 </head><body>
-<title>Ganttwise</title>
+<title>Ganttalk</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
@@ -235,17 +235,17 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 
 <div class="wrap">
 <header>
- <div><h1>Ganttwise</h1><p class="sub">Set the days, then drag a task onto the timeline. Drag it back onto a colour to un-plan it.</p></div>
+ <div><h1>Ganttalk</h1><p class="sub">Set the days, then drag a task onto the timeline. Drag it back onto a colour to un-plan it.</p></div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><select id="planSel" hidden aria-label="Which plan to show"></select><button class="btn ghost" id="crewBtn" hidden>👥 Crew</button><button class="btn ghost" id="remBtn">🔔 Daily email</button><button class="btn ghost" id="toToday">Today</button><button class="btn ghost" id="acctBtn" type="button" aria-label="Account and help" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></div>
 </header>
 <div id="acctMenu" role="menu" hidden><div class="who" id="acctWho"></div><button type="button" role="menuitem" id="acctGuide">📖 User guide</button><button type="button" role="menuitem" id="acctOut">Sign out</button></div>
-<dialog id="guideDlg" aria-label="Ganttwise user guide"><div class="gh"><h3>Ganttwise user guide</h3><button class="btn ghost" type="button" id="guideClose">Close</button></div><div class="gb">
+<dialog id="guideDlg" aria-label="Ganttalk user guide"><div class="gh"><h3>Ganttalk user guide</h3><button class="btn ghost" type="button" id="guideClose">Close</button></div><div class="gb">
 <div class="vid"><span style="font-size:26px">▶</span><div style="flex:1"><b>How-to video</b><div class="hint" id="guideVidNote" style="margin:2px 0 0">A 2½-minute tour of everything below.</div></div><a class="btn" id="guideVid" target="_blank" rel="noopener" hidden>Watch</a></div>
 <h4>1. Catch ideas fast (iPhone and iPad)</h4><ul>
 <li>The app opens on the big blue button. <b>Hold</b> it and say a task, <b>let go</b> to save it. Hold again for the next one.</li>
 <li><b>Projects</b> chooses where recordings go. Pick a project and the button turns its colour. Pick Unassigned to go back.</li>
 <li><b>Keep awake</b> stops the phone locking while this screen is open. After 30 seconds the screen dims; tap to wake it.</li>
-<li><b>Enter Ganttwise</b> opens your plan.</li></ul>
+<li><b>Enter Ganttalk</b> opens your plan.</li></ul>
 <h4>2. Projects and tasks</h4><ul>
 <li><b>+ New project</b> adds a project. Each project has its own colour. Tap a project's name to fold it open or closed, and drag its header to reorder.</li>
 <li>Tap <b>Add a task</b> under a project, type it (or hold the mic and say it) and press Add.</li>
@@ -293,7 +293,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <button class="sm" type="button" id="impEmpty" style="margin-top:12px">Start with an empty list</button>
 </form></div>
 <div id="login" class="login" hidden><form id="loginForm" class="lcard">
- <h2>Ganttwise</h2><p class="sub" style="margin:0 0 12px">Sign in to Ganttwise.</p>
+ <h2>Ganttalk</h2><p class="sub" style="margin:0 0 12px">Sign in to Ganttalk.</p>
  <label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username" required>
  <label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password" required>
  <p id="loginErr" class="lerr"></p>
@@ -599,7 +599,7 @@ $('#remBtn').onclick=()=>{const {on,at}=remPrefs();$('#remOn').checked=on;$('#re
 const GUIDE_VIDEO='';// YouTube link for the how-to video goes here
 {const m=$('#acctMenu'),btn=$('#acctBtn');const close=()=>{m.hidden=true;btn.setAttribute('aria-expanded','false')};
  btn.onclick=e=>{e.stopPropagation();if(!m.hidden){close();return}const r=btn.getBoundingClientRect();m.style.top=(r.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';
-  $('#acctWho').textContent=window.__acctEmail?'Signed in as '+window.__acctEmail:'Ganttwise';$('#acctOut').hidden=$('#signout').hidden;m.hidden=false;btn.setAttribute('aria-expanded','true');$('#acctGuide').focus()};
+  $('#acctWho').textContent=window.__acctEmail?'Signed in as '+window.__acctEmail:'Ganttalk';$('#acctOut').hidden=$('#signout').hidden;m.hidden=false;btn.setAttribute('aria-expanded','true');$('#acctGuide').focus()};
  document.addEventListener('click',e=>{if(!m.hidden&&!m.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  $('#acctOut').onclick=()=>{close();$('#signout').click()};
  $('#acctGuide').onclick=()=>{close();const a=$('#guideVid');if(GUIDE_VIDEO){a.href=GUIDE_VIDEO;a.hidden=false;$('#guideVidNote').textContent='A 2½-minute tour of everything below.'}else{a.hidden=true;$('#guideVidNote').textContent='The how-to video is coming soon.'}$('#guideDlg').showModal();$('#guideDlg').scrollTop=0};
@@ -860,7 +860,7 @@ function todayListHTML(){const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&
  @page{size:letter landscape;margin:0.5in}@media print{html,body{margin:0}}</style></head><body><div class="pg"><div class="pgi"><h1>${e(title)}</h1><p class="sub">${rows.length?rows.length+(rows.length===1?' task':' tasks')+' on the chart today':'Nothing on the chart today'}${rows.some(r=>r.late)?' · '+rows.filter(r=>r.late).length+' late':''}</p>
  <div class="cols"><div><h2>On for today</h2>${rows.length?`<table><thead><tr><th></th><th>Task</th><th>Project</th><th>Started</th><th>Scheduled finish</th><th>Status</th></tr></thead><tbody>${rows.map(r=>r.html).join('')}</tbody></table>`:'<p class="sub">Nothing scheduled for today.</p>'}</div>
  <div><h2>Waiting to be planned</h2>${waiting?`<div class="wait ${nWait>18?'two':''}">${waiting}</div>`:'<p class="sub">Nothing waiting.</p>'}</div></div>
- <p class="foot">Printed ${new Date().toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} from Ganttwise</p></div></div></body></html>`}}
+ <p class="foot">Printed ${new Date().toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} from Ganttalk</p></div></div></body></html>`}}
 // landscape letter, 0.5 in margins: 10 x 7.5 in = 960 x 720 px. Shrink the page to fit when it's long, so it's always one page.
 // Always one landscape page (10 x 7.5 in inside 0.5 in margins = 960 x 720 px): today's list on the left,
 // everything waiting on the right, scaled up or down so it fills the sheet.
@@ -879,11 +879,11 @@ prBtn.onclick=async()=>{const {title,html}=todayListHTML();const nat=window.webk
 // Hold the button and talk, let go and it's saved to Unassigned. Hold again for the next one.
 const inApp=!!window.webkit?.messageHandlers?.dictate;
 const launch=document.createElement('div');launch.id='launch';launch.hidden=true;
-launch.innerHTML=`<div class="lwrap"><div class="ltitle">Ganttwise</div><div class="lsub">Hold the button and say a task. Let go to save it.</div>
+launch.innerHTML=`<div class="lwrap"><div class="ltitle">Ganttalk</div><div class="lsub">Hold the button and say a task. Let go to save it.</div>
 <textarea id="lText" class="grow" rows="2" readonly placeholder="Your words show up here…"></textarea>
 <button type="button" id="lRec" aria-label="Hold to record a task"><svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15zm6.5-3.5a.75.75 0 0 0-1.5 0 5 5 0 0 1-10 0 .75.75 0 0 0-1.5 0 6.5 6.5 0 0 0 5.75 6.45V20H9a.75.75 0 0 0 0 1.5h6a.75.75 0 0 0 0-1.5h-2.25v-2.05a6.5 6.5 0 0 0 5.75-6.45z"/></svg></button>
 <div class="lhint" id="lHint">Hold to record</div><ul id="lDone"></ul></div>
-<div id="lctl"><button type="button" id="lProj" aria-haspopup="dialog"><span>Projects</span><i>· Unassigned</i></button><div id="lbot"><button type="button" id="lAwake" aria-pressed="false"><span>☀︎</span><b>Keep awake</b></button><button type="button" id="lEnter">Enter Ganttwise ›</button></div></div><div id="lPick" hidden><div class="sh" role="dialog" aria-label="Choose where new tasks go"><h3>New tasks go to…</h3><div id="lPickList"></div></div></div><div id="lDim" hidden><span>Screen kept awake · tap to wake</span></div>`;
+<div id="lctl"><button type="button" id="lProj" aria-haspopup="dialog"><span>Projects</span><i>· Unassigned</i></button><div id="lbot"><button type="button" id="lAwake" aria-pressed="false"><span>☀︎</span><b>Keep awake</b></button><button type="button" id="lEnter">Enter Ganttalk ›</button></div></div><div id="lPick" hidden><div class="sh" role="dialog" aria-label="Choose where new tasks go"><h3>New tasks go to…</h3><div id="lPickList"></div></div></div><div id="lDim" hidden><span>Screen kept awake · tap to wake</span></div>`;
 document.body.appendChild(launch);
 const lText=launch.querySelector('#lText'),lRec=launch.querySelector('#lRec'),lHint=launch.querySelector('#lHint');let lOn=false;
 function showLaunch(){if(!inApp||viewOnly)return;try{paintProj()}catch(_){}stopTalk();lText.value='';grow(lText);launch.hidden=false;document.body.classList.add('launching');document.documentElement.classList.add('applaunch')}
@@ -1212,7 +1212,7 @@ async function addCrew(){const em=$('#crewEmail').value.trim().toLowerCase();con
   await setDoc(doc(fdb,'crewLinks',linkId(em)),{email:em,owner:me.uid,ownerName:String(me.displayName||emailOf(me).split('@')[0]).slice(0,80),ownerEmail:emailOf(me),plan:'main'});
   const r=await inviteAccount(em);
   msg.textContent=r==='created'?'Added. '+em+' will get two emails: one to confirm their address and one to set a password. Then they sign in at this same page.'
-   :'Added. '+em+' already has a Ganttwise login, so they can sign in now and pick your plan at the top.';
+   :'Added. '+em+' already has a Ganttalk login, so they can sign in now and pick your plan at the top.';
   $('#crewEmail').value='';crewRows()}
  catch(e){msg.textContent='Could not add ('+(e.code||e.message||'error')+').'}
  $('#crewAdd').disabled=false}
