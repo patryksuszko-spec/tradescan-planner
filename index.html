@@ -81,7 +81,7 @@ input.opencmp{cursor:text}
 .qdot{width:10px;height:10px;border-radius:50%;background:#e5352b;animation:micpulse 1s ease-in-out infinite}
 #quickBox{width:100%;box-sizing:border-box;margin-top:8px;font:500 19px/1.4 Figtree,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:none;max-height:45vh;overflow-y:auto}
 .qhint{font-size:13px;color:var(--mute);margin-top:6px}
-#prBtn{position:fixed;z-index:997;left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));height:64px;min-width:64px;padding:0 18px 0 16px;border-radius:32px;border:0;color:#fff;display:flex;align-items:center;gap:8px;font:800 15px Figtree,sans-serif;background:linear-gradient(180deg,#4b93f0,#1a73e8);box-shadow:0 4px 0 #0f4fa8,0 10px 24px rgba(26,115,232,.45);cursor:pointer}
+#prBtn{position:fixed;z-index:997;left:calc(18px + env(safe-area-inset-left));bottom:calc(var(--bh,0px) + 14px);height:64px;min-width:64px;padding:0 18px 0 16px;border-radius:32px;border:0;color:#fff;display:flex;align-items:center;gap:8px;font:800 15px Figtree,sans-serif;background:linear-gradient(180deg,#4b93f0,#1a73e8);box-shadow:0 4px 0 #0f4fa8,0 10px 24px rgba(26,115,232,.45);cursor:pointer}
 #prBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #0f4fa8,0 6px 14px rgba(26,115,232,.35)}
 @media(max-width:600px){#prBtn span{display:none}#prBtn{padding:0;justify-content:center}}
 body.viewonly #prBtn{display:none!important}
@@ -247,7 +247,25 @@ dialog .chk input{width:20px;height:20px}
 /* history: with a list open, the pills and search stay put at the top and only the list scrolls */
 .tabs.open{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--bg);padding:8px 0;margin-top:14px}
 @media(max-width:600px){.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tab{font-size:13px;padding:8px 6px;line-height:1.2;text-align:center}.tab b{margin-left:4px}.hsearch{grid-column:1/-1;max-width:none}}
-.sheet.fixed{margin-top:4px;overflow:auto;overscroll-behavior:contain;padding-bottom:120px;box-sizing:border-box}
+.sheet.fixed{margin-top:4px;overflow:auto;overscroll-behavior:contain;padding-bottom:20px;box-sizing:border-box}
+/* ---- fixed frame: the top buttons stay at the top, the history pills and search stay at the bottom ---- */
+.wrap>header{position:sticky;top:0;z-index:45;background:var(--bg);margin:-16px 0 12px;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;box-shadow:0 8px 12px -10px rgba(0,0,0,.18)}
+.wrap>header h1{margin:0}
+.wrap{padding-bottom:calc(var(--bh,80px) + 28px)}
+.tabs,.tabs.open{position:fixed;left:0;right:0;bottom:0;z-index:46;margin:0;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 18px -10px rgba(0,0,0,.2);
+ padding:10px max(2.5vw,16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(2.5vw,16px,env(safe-area-inset-left,0px));top:auto}
+.sheet,.sheet.fixed{position:fixed;z-index:44;left:max(2.5vw,12px);right:max(2.5vw,12px);top:auto;bottom:calc(var(--bh,80px) + 8px);max-height:calc(100dvh - var(--hh,70px) - var(--bh,80px) - 16px);margin:0;height:auto!important;
+ overflow:auto;overscroll-behavior:contain;box-shadow:0 14px 40px rgba(0,0,0,.28)}
+/* the project list scrolls inside its own box, with a big slider on the right to drag it up and down */
+.grid>.panel{position:sticky;top:calc(var(--hh,70px) + 8px);display:flex;flex-direction:column;max-height:calc(100dvh - var(--hh,70px) - var(--bh,80px) - 28px);box-sizing:border-box}
+.grid>.panel>#list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-right:40px;margin-right:-4px}
+.grid>.panel>#list::-webkit-scrollbar{display:none}
+.grid>.panel{position:sticky}.lsl{position:absolute;right:6px;width:30px;border-radius:15px;background:rgba(0,0,0,.06);touch-action:none}
+.lsl[hidden]{display:none}
+.lsl i{position:absolute;left:0;right:0;border-radius:15px;background:linear-gradient(180deg,#4b93f0,#1a73e8);box-shadow:0 2px 0 #0f4fa8;cursor:grab;touch-action:none;display:grid;place-items:center}
+.lsl i::after{content:'';width:12px;height:14px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.85) 0 2px,transparent 2px 5px)}
+.lsl.drag i{cursor:grabbing;background:linear-gradient(180deg,#3b82e6,#1460c9)}
+@media(max-width:720px){.grid>.panel{position:relative;top:auto;max-height:min(62dvh,560px)}}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -269,7 +287,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 
 <div class="wrap">
 <header>
- <div><h1>Ganttalk</h1><p class="sub">Set the days, then drag a task onto the timeline. Drag it back onto a colour to un-plan it.</p></div>
+ <div><h1>Ganttalk</h1></div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><select id="planSel" hidden aria-label="Which plan to show"></select><button class="btn ghost" id="crewBtn" hidden>👥 Crew</button><button class="btn ghost" id="remBtn">🔔 Daily email</button><button class="btn ghost" id="toToday">Today</button><button class="btn ghost" id="acctBtn" type="button" aria-label="Account and help" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></div>
 </header>
 <div id="acctMenu" role="menu" hidden><div class="who" id="acctWho"></div><button type="button" role="menuitem" id="acctGuide">📖 User guide</button><button type="button" role="menuitem" id="acctOut">Sign out</button></div>
@@ -570,13 +588,22 @@ function rollOver(){const ti=dIdx(iso(today));let ch=false;
  // a bar you stretched yourself past today is scheduled, not late
  for(const t of state.tasks){if(t.planned==null||!t.start||t.status)continue;const [,e]=span(t);let tg=ti;if(!t.weekends)while(isWE(tg))tg++;if(e>tg){delete t.planned;ch=true}}
  if(ch)commit()}
-function render(){renderList();renderTL();renderBottom();syncReminders();requestAnimationFrame(()=>{placeV();placeScrub()})}
-function pinHist(){const T=$('.tabs'),S=$('#sheet');T.classList.toggle('open',!!tab);S.classList.toggle('fixed',!!tab);if(!tab){S.style.height='';return}
- // the pills stay where they are on screen; the list opens below them and fills the rest of the screen, scrolling inside itself
- S.scrollTop=0;let r=T.getBoundingClientRect(),room=innerHeight-r.bottom-16;
- if(room<320){scrollBy(0,320-room);room=320}
- S.style.height=Math.round(room)+'px'}
-addEventListener('resize',()=>{if(tab){const S=$('#sheet');S.style.height=Math.max(320,Math.round(innerHeight-$('.tabs').getBoundingClientRect().bottom-16))+'px'}});
+function render(){renderList();renderTL();renderBottom();syncReminders();requestAnimationFrame(()=>{placeV();placeScrub();frameSize()})}
+// the pills and search stay fixed at the bottom; an open list floats above them and scrolls inside itself
+function pinHist(){const T=$('.tabs'),S=$('#sheet');T.classList.toggle('open',!!tab);S.classList.toggle('fixed',!!tab);S.style.height='';S.scrollTop=0;frameSize()}
+function frameSize(){const h=document.querySelector('.wrap>header'),t=$('.tabs'),r=document.documentElement.style;if(h)r.setProperty('--hh',Math.round(h.getBoundingClientRect().height)+'px');if(t)r.setProperty('--bh',Math.round(t.getBoundingClientRect().height)+'px');listSlider();try{placeMic()}catch(_){}}
+addEventListener('resize',()=>frameSize());window.visualViewport?.addEventListener('resize',()=>frameSize());
+// big drag slider beside the project list
+const lsl=document.createElement('div');lsl.className='lsl';lsl.hidden=true;lsl.innerHTML='<i></i>';lsl.setAttribute('aria-label','Drag to scroll the project list');
+{const pn=$('#list').closest('.panel');pn.style.position=pn.style.position||'';pn.appendChild(lsl)}
+function listSlider(){const L=$('#list'),pn=L.closest('.panel'),th=lsl.firstChild;const over=L.scrollHeight-L.clientHeight;
+ if(over<4){lsl.hidden=true;return}lsl.hidden=false;const top=L.offsetTop,h=L.clientHeight;lsl.style.top=top+'px';lsl.style.height=h+'px';
+ const tH=Math.max(64,Math.round(h*h/L.scrollHeight));th.style.height=tH+'px';th.style.top=Math.round((h-tH)*L.scrollTop/over)+'px'}
+$('#list').addEventListener('scroll',listSlider,{passive:true});
+{let D=null;lsl.addEventListener('pointerdown',e=>{const L=$('#list'),th=lsl.firstChild,r=lsl.getBoundingClientRect(),tr=th.getBoundingClientRect();e.preventDefault();e.stopPropagation();
+  const onThumb=e.clientY>=tr.top&&e.clientY<=tr.bottom;const grab=onThumb?e.clientY-tr.top:tr.height/2;D={grab,r,L,th};lsl.classList.add('drag');try{lsl.setPointerCapture(e.pointerId)}catch(_){}move(e)});
+ const move=e=>{if(!D)return;const {r,L,th}=D,room=r.height-th.offsetHeight;const y=Math.min(room,Math.max(0,e.clientY-r.top-D.grab));L.scrollTop=room?y/room*(L.scrollHeight-L.clientHeight):0;listSlider()};
+ lsl.addEventListener('pointermove',move);const up=()=>{D=null;lsl.classList.remove('drag')};lsl.addEventListener('pointerup',up);lsl.addEventListener('pointercancel',up)}
 $('#hQ').addEventListener('input',()=>{if(!tab)return;hQuery[tab]=$('#hQ').value;renderBottom()});
 $('#hQ').addEventListener('keydown',e=>{if(e.key==='Escape'){hQuery[tab]='';renderBottom()}});
 $('#hX').onclick=()=>{if(tab)hQuery[tab]='';$('#hQ').value='';renderBottom();$('#hQ').focus()};
@@ -596,14 +623,15 @@ function paintNotes(box,t0){box.replaceChildren();if(!t0)return;const T=()=>task
   const m=document.createElement('div');m.className='meta';const who=document.createElement('span');who.textContent=(x.name||'Someone')+' · '+noteWhen(x.at)+(x.edited?' · edited':'');m.appendChild(who);
   const txt=document.createElement('div');txt.className='txt';txt.textContent=x.text;
   if(!viewOnly&&me&&x.by===me.uid){
-   const ed=document.createElement('button');ed.type='button';ed.textContent='Edit';
+   const ed=document.createElement('button');ed.type='button';ed.textContent='Edit';ed.style.marginLeft='auto';
+   // Edit opens the note: change it and Save, or Delete it from there
    ed.onclick=()=>{const ta=document.createElement('textarea');ta.value=x.text;ta.maxLength=2000;const sv=document.createElement('button');sv.type='button';sv.textContent='Save';const cn=document.createElement('button');cn.type='button';cn.textContent='Cancel';
-    m.replaceChildren(who,sv,cn);txt.replaceWith(ta);ta.focus();
-    sv.onclick=()=>{const v=ta.value.trim();if(!v)return;const k=(T().notes||[]).find(z=>z.id===x.id);if(k&&k.text!==v){k.text=v;k.edited=Date.now();commit()}paintNotes(box,T())};cn.onclick=()=>paintNotes(box,T())};
-   const del=document.createElement('button');del.type='button';del.className='red';del.textContent='Delete';
-   del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Delete for good?';setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.textContent='Delete'}},3000);return}
-    const u=T();u.notes=(u.notes||[]).filter(z=>z.id!==x.id);if(!u.notes.length)delete u.notes;commit();paintNotes(box,T())};
-   m.append(ed,del)}
+    const del=document.createElement('button');del.type='button';del.className='red';del.textContent='Delete';
+    m.replaceChildren(who,sv,cn,del);txt.replaceWith(ta);ta.focus();
+    sv.onclick=()=>{const v=ta.value.trim();if(!v)return;const k=(T().notes||[]).find(z=>z.id===x.id);if(k&&k.text!==v){k.text=v;k.edited=Date.now();commit()}paintNotes(box,T())};cn.onclick=()=>paintNotes(box,T());
+    del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Delete for good?';setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.textContent='Delete'}},3000);return}
+     const u=T();u.notes=(u.notes||[]).filter(z=>z.id!==x.id);if(!u.notes.length)delete u.notes;commit();paintNotes(box,T())}};
+   m.append(ed)}
   el.append(m,txt);L.appendChild(el)}
  const add=document.createElement('div');add.className='nadd';const ta=document.createElement('textarea');ta.placeholder='Add a note…';ta.rows=1;ta.maxLength=2000;
  const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Add note';
@@ -1104,10 +1132,10 @@ const qpanel=document.createElement('div');qpanel.id='qpanel';qpanel.hidden=true
 const quickBox=qpanel.querySelector('#quickBox');let quick=false;
 const toast=document.createElement('div');toast.id='toast';toast.hidden=true;document.body.appendChild(toast);
 let toastT=0;function say(m,ms=3500){toast.textContent=m;toast.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>toast.hidden=true,ms)}
-function placeMic(){const vv=window.visualViewport;if(!vv)return;const bar=doneBar.hidden?0:doneBar.offsetHeight;
+function placeMic(){const vv=window.visualViewport;if(!vv)return;const bar=doneBar.hidden?(cmp.hidden?(document.querySelector('.tabs')?.offsetHeight||0)-4:0):doneBar.offsetHeight;
  let top=vv.offsetTop+vv.height-bar-mic.offsetHeight-18;if(!cmp.hidden)top=Math.max(vv.offsetTop+10,cmp.getBoundingClientRect().top-mic.offsetHeight-12);mic.style.top=top+'px';mic.style.left=(vv.offsetLeft+vv.width-mic.offsetWidth-18)+'px';
  toast.style.top=(top-56)+'px';toast.style.left=(vv.offsetLeft+16)+'px';toast.style.width=(vv.width-32)+'px';
- {const pb=document.getElementById('prBtn'),as=document.getElementById('asheet');if(pb){pb.style.display=(!doneBar.hidden||!cmp.hidden||(as&&!as.hidden))?'none':'';
+ {const pb=document.getElementById('prBtn'),as=document.getElementById('asheet');if(pb){pb.style.display=(!doneBar.hidden||!cmp.hidden||(as&&!as.hidden)||!$('#sheet').hidden)?'none':'';
   // sits just to the right of the Projects column when it's beside the chart; bottom-left corner on a phone
   const col=$('#list').closest('.panel').getBoundingClientRect();pb.style.left=(col.right<innerWidth*0.6&&col.width<innerWidth*0.5)?(col.right+16)+'px':''}}}
 window.addEventListener('resize',placeMic);setTimeout(placeMic,0);window.addEventListener('scroll',()=>{const pb=document.getElementById('prBtn');if(pb&&pb.style.left)placeMic()},{passive:true});
