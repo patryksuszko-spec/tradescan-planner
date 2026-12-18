@@ -1408,7 +1408,7 @@ async function inviteAccount(em){const a2app=initializeApp(CFG,'invite-'+Date.no
  const a2=initializeAuth(a2app,{persistence:inMemoryPersistence});
  try{const pw=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>('0'+b.toString(16)).slice(-2)).join('')+'aA1!';
   const cred=await createUserWithEmailAndPassword(a2,em,pw);
-  try{await sendEmailVerification(cred.user)}catch(_){}
+  // one email only: the set-your-password link (finishing it also confirms the address)
   await sendPasswordResetEmail(a2,em);await signOut(a2);return 'created'}
  catch(e){if(e.code==='auth/email-already-in-use')return 'exists';throw e}
  finally{deleteApp(a2app).catch(()=>{})}}
