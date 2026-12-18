@@ -189,6 +189,22 @@ svg.links path.ln.sel{stroke:#e5352b;stroke-width:3}
 #depAsk{border:0;border-radius:18px;padding:18px;width:max-content!important;max-width:360px;width:calc(100% - 32px);box-shadow:0 20px 50px rgba(0,0,0,.3)}#depAsk::backdrop{background:rgba(0,0,0,.35)}
 #depAsk h3{margin:0 0 8px;font-size:18px}#depAsk p{margin:0 0 16px;font-size:15px;line-height:1.4}#depAsk .drow{display:flex;flex-wrap:nowrap;gap:10px;justify-content:center;margin:0}#depAsk .btn{font-size:16px;padding:12px 22px;white-space:nowrap}#depAsk{max-width:calc(100vw - 24px)}
 .unlk{position:absolute;z-index:4;transform:translate(-50%,-50%);border:0;border-radius:999px;background:#e5352b;color:#fff;font:700 12px/1 system-ui;padding:7px 11px;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
+/* notes on a task: dark panel, newest at the bottom, scrolls; who and when in grey, the note in white */
+.notes{background:#15191f;border-radius:14px;padding:10px;margin-top:12px;color:#fff}
+.notes h4{margin:0 0 8px;font-size:14px;color:#c9d1db;display:flex;justify-content:space-between}
+.nlist{max-height:220px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+.nlist:empty::before{content:'No notes yet.';color:#8a94a1;font-size:13px}
+.note .meta{color:#8a94a1;font-size:12px;margin-bottom:3px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.note .txt{color:#fff;font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.note .meta button{border:0;background:#2a313b;color:#dbe2ea;border-radius:999px;padding:6px 12px;font:600 12px system-ui;cursor:pointer;min-height:30px}
+.note .meta button.red{background:#5a1f1f;color:#ffb4ad}
+.note textarea,.nadd textarea{width:100%;box-sizing:border-box;background:#232a33;color:#fff;border:1px solid #3a434f;border-radius:10px;padding:9px;font:15px/1.35 system-ui;resize:vertical;min-height:44px}
+.nadd{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.nadd textarea{flex:1;min-width:0;width:auto}.nadd .btn{white-space:nowrap;flex:none}
+body.viewonly .nadd{display:none}
+#notesDlg{border:0;border-radius:18px;padding:16px;width:min(520px,calc(100vw - 24px));box-sizing:border-box}#notesDlg::backdrop{background:rgba(0,0,0,.35)}
+#notesDlg h3{margin:0 0 2px;font-size:18px}
+#ndInfo{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0 0;font-size:15px}#ndInfo dt{color:var(--mute)}#ndInfo dd{margin:0;font-weight:600}
+#sheet tr[data-t]{cursor:pointer}
 #ddeps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#ddeps:empty{display:none}
 #ddeps .dep{display:inline-flex;align-items:center;gap:6px;background:#eef2f7;border-radius:999px;padding:5px 6px 5px 10px;font-size:13px}
 #ddeps .dep button{border:0;background:#cfd6df;border-radius:50%;width:20px;height:20px;font-weight:800;cursor:pointer;line-height:20px;padding:0}
@@ -207,6 +223,11 @@ svg.links path.ln.sel{stroke:#e5352b;stroke-width:3}
 #guideDlg h4{margin:18px 0 6px;font-size:16px}#guideDlg ul{margin:0;padding-left:20px}#guideDlg li{margin:4px 0}
 #guideDlg .vid{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0 4px}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px;width:min(380px,92vw)}
+/* every pop-up sits in the middle of the screen; if it is taller than the screen it starts at the top and scrolls inside */
+dialog[open]{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;margin:auto}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+html.phone dialog:not(#depAsk){width:calc(100vw - 20px)!important;max-width:none}
+html.phone #dlg{padding:20px}
 dialog label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 dialog input{width:100%;font:16px Figtree,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);user-select:text}
 dialog .chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;margin-top:14px}
@@ -268,6 +289,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 <li><b>Drag</b> a task onto the timeline and drop it on the day it should start.</li>
 <li>Drag a bar to <b>move</b> it. Drag its <b>right end</b> to make it longer or shorter. Striped parts are weekends off.</li>
 <li>Drag a bar back onto a project colour to take it off the timeline.</li>
+<li><b>Notes:</b> every task has a Notes box in its details. Each note shows who wrote it and the date and time. Only the person who wrote a note can edit or delete it. Notes stay with the task when it's finished or archived. Press 📝 Notes in the history list to read them.</li>
 <li><b>Link tasks:</b> drag a task from the list and hold it over a bar on the timeline. Press <b>Add as a dependent task</b>. An arrow joins them. The waiting task always starts the day after the first one finishes and moves whenever it moves. It shows 🔒 and can't be marked finished until the first one is. Drag a linked task anywhere else on the timeline and it stands on its own again. Drop a bar on another bar to link it the same way. You can also tap an arrow and press <b>Unlink</b>.</li>
 <li>If a task runs past its finish, it stretches day by day and shows how late it is.</li></ul>
 <h4>4. Task details</h4><ul>
@@ -329,6 +351,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <p class="hint" id="remWhere" style="margin:10px 0 0"></p>
  <div class="drow"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="save">Save</button></div></form></dialog>
 <dialog id="depAsk"><form method="dialog"><p id="depQ" hidden></p><div class="drow" style="justify-content:center"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="yes">Add as a dependent task</button></div></form></dialog>
+<dialog id="notesDlg"><h3 id="ndTitle"></h3><p id="ndSub" class="hint" style="margin:0"></p><dl id="ndInfo"></dl><div class="notes" id="ndNotes"></div><div class="drow" style="justify-content:flex-end;margin-top:12px"><button class="btn" type="button" onclick="this.closest('dialog').close()">Close</button></div></dialog>
 <dialog id="dlg"><form method="dialog" id="dform">
  <h3 id="dtitle" style="margin:0 0 4px;font-size:18px"></h3>
  <label for="dname">Task</label><textarea id="dname" class="grow" rows="1"></textarea>
@@ -338,6 +361,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <label class="chk"><input type="checkbox" id="dwk"> Work on weekends</label>
  <p id="dend" class="hint" style="margin-top:10px"></p>
  <div id="ddeps"></div>
+ <div class="notes" id="dnotes"></div>
  <div class="drow" style="justify-content:space-between"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" value="prompt" id="dprompt" hidden>⚡ Prompted</button><button class="btn" value="done" style="background:linear-gradient(180deg,#34c46e,#0f9d58);box-shadow:0 2px 0 #0a6e3d">✓ Mark finished</button></span><button class="btn ghost" value="del" style="color:#e5352b">Archive</button></div>
  <div class="drow"><button class="btn ghost" value="unplace" id="dun">Back to list</button><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="save">Save</button></div>
 </form></dialog>
@@ -423,7 +447,11 @@ function mergeList(S=[],B=[],L=[]){const bm=new Map(B.map(x=>[x.id,J(x)])),lm=ne
  return res}
 function mergeState(S,B,L){S=S||{};B=B||{areas:[],tasks:[],prefs:{},crewEmails:[]};
  const pick=k=>J(L[k]??null)!==J(B[k]??null)?L[k]:S[k];
- return {areas:mergeList(S.areas||[],B.areas||[],L.areas||[]),tasks:noLoops(mergeList(S.tasks||[],B.tasks||[],L.tasks||[]),S.tasks||[]),
+ const sm=new Map((S.tasks||[]).map(x=>[x.id,x])),bm=new Map((B.tasks||[]).map(x=>[x.id,x])),lm=new Map((L.tasks||[]).map(x=>[x.id,x]));
+ // notes are merged one by one, so notes added on two phones at once are both kept
+ const withNotes=ts=>ts.map(t=>{const s=sm.get(t.id),l=lm.get(t.id);if(!s||!l||(!s.notes&&!l.notes))return t;
+  const n=mergeList(s.notes||[],bm.get(t.id)?.notes||[],l.notes||[]).sort((a,b)=>a.at-b.at);if(J(n)===J(t.notes||[]))return t;const c={...t,notes:n};if(!n.length)delete c.notes;return c});
+ return {areas:mergeList(S.areas||[],B.areas||[],L.areas||[]),tasks:noLoops(withNotes(mergeList(S.tasks||[],B.tasks||[],L.tasks||[])),S.tasks||[]),
   prefs:pick('prefs')||{},crewEmails:pick('crewEmails')||[],rev:Math.max(S.rev|0,L.rev|0)+1}}
 const plain=x=>JSON.parse(J(x));
 // Changes not on the server yet are also kept on this device, so a closed app, a reload or no signal never loses them.
@@ -525,11 +553,11 @@ function renderBottom(){
     <td class="n" data-l="Planned">${esc(plan)} ${plan==1?'day':'days'}</td><td class="n" data-l="Actual">${act==null?'—':act+(act==1?' day':' days')}</td>
     <td class="n ${diff>0?'over':diff<0?'under':''}" data-l="Difference">${diff==null?'—':diff===0?'On time':diff>0?diff+' over':(-diff)+' early'}</td>
     <td class="n" data-l="Time it took" title="${esc((t.createdAt?'Entered '+fmtAt(t.createdAt)+'. ':'')+(t.placedAt?'On the chart '+fmtAt(t.placedAt)+'. ':'')+(t.finishedAt?'Finished '+fmtAt(t.finishedAt)+'.':''))}">${t.placedAt&&t.finishedAt?'<b>'+fmtDur(t.finishedAt-t.placedAt)+'</b><br><span class="tk">'+fmtAt(t.placedAt)+' → '+fmtAt(t.finishedAt)+'</span>':'—'}</td>
-    <td data-l="" style="white-space:nowrap"><button class="sm" data-act="undo">Not finished</button> <button class="sm red" data-act="kill">Delete</button></td></tr>`}).join('')}</tbody></table></div>
+    <td data-l="" style="white-space:nowrap"><button class="sm" data-notes>📝 Notes${t.notes?.length?' ('+t.notes.length+')':''}</button> <button class="sm" data-act="undo">Not finished</button> <button class="sm red" data-act="kill">Delete</button></td></tr>`}).join('')}</tbody></table></div>
    <p class="hint">Actual counts working days from start to finish, skipping weekends unless the task works weekends. Time it took runs from when the task went on the chart to when you marked it finished, around the clock, 7 days a week. Change a finish date if you marked it late.</p>`;
  }else{
   if(!counts.del){S.innerHTML='<p class="none" style="padding:10px 4px">No archived tasks.</p>';return}
-  S.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Area</th><th>Assigned</th><th>Archived</th><th></th></tr></thead><tbody>${dl.map(t=>`<tr data-t="${esc(t.id)}"><td data-l="Task"><b>${esc(t.name)}</b></td><td data-l="Area">${dot(t)}</td><td class="n" data-l="Assigned">${short(t.start||t.created)}</td><td class="n" data-l="Archived">${short(t.deleted)}</td><td data-l="" style="white-space:nowrap"><button class="sm" data-act="restore">Restore</button> <button class="sm red" data-act="kill">Delete</button></td></tr>`).join('')}</tbody></table></div>
+  S.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Area</th><th>Assigned</th><th>Archived</th><th></th></tr></thead><tbody>${dl.map(t=>`<tr data-t="${esc(t.id)}"><td data-l="Task"><b>${esc(t.name)}</b></td><td data-l="Area">${dot(t)}</td><td class="n" data-l="Assigned">${short(t.start||t.created)}</td><td class="n" data-l="Archived">${short(t.deleted)}</td><td data-l="" style="white-space:nowrap"><button class="sm" data-notes>📝 Notes${t.notes?.length?' ('+t.notes.length+')':''}</button> <button class="sm" data-act="restore">Restore</button> <button class="sm red" data-act="kill">Delete</button></td></tr>`).join('')}</tbody></table></div>
    <p class="hint">Assigned is the day it was scheduled to start, or the day it was added if it was never put on the timeline.</p>`;
  }
 }
@@ -559,6 +587,41 @@ $('#sheet').addEventListener('click',e=>{const p=e.target.closest('[data-pact]')
  if(p.dataset.pact==='restore'){delete a.archived;delete a.archivedOn;open[a.id]=true;commit();return}
  if(!p.dataset.sure){p.dataset.sure=1;p.textContent='Delete forever?';setTimeout(()=>{if(p.isConnected){delete p.dataset.sure;p.textContent='Delete'}},3000);return}
  state.areas=state.areas.filter(x=>x!==a);state.tasks=state.tasks.filter(t=>t.area!==a.id);commit()});
+// ---- notes on tasks: anyone can add one; only the person who wrote a note can edit or delete it ----
+const myName=()=>String(me?.displayName||emailOf(me).split('@')[0]||'Me').slice(0,60);
+const noteWhen=ms=>{const d=new Date(ms);return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+' · '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+function paintNotes(box,t0){box.replaceChildren();if(!t0)return;const T=()=>taskById(t0.id)||t0;const t=T();const h=document.createElement('h4');h.textContent='Notes';const n=document.createElement('span');n.textContent=(t.notes||[]).length||'';h.appendChild(n);
+ const L=document.createElement('div');L.className='nlist';
+ for(const x of [...(t.notes||[])].sort((a,b)=>a.at-b.at)){const el=document.createElement('div');el.className='note';
+  const m=document.createElement('div');m.className='meta';const who=document.createElement('span');who.textContent=(x.name||'Someone')+' · '+noteWhen(x.at)+(x.edited?' · edited':'');m.appendChild(who);
+  const txt=document.createElement('div');txt.className='txt';txt.textContent=x.text;
+  if(!viewOnly&&me&&x.by===me.uid){
+   const ed=document.createElement('button');ed.type='button';ed.textContent='Edit';
+   ed.onclick=()=>{const ta=document.createElement('textarea');ta.value=x.text;ta.maxLength=2000;const sv=document.createElement('button');sv.type='button';sv.textContent='Save';const cn=document.createElement('button');cn.type='button';cn.textContent='Cancel';
+    m.replaceChildren(who,sv,cn);txt.replaceWith(ta);ta.focus();
+    sv.onclick=()=>{const v=ta.value.trim();if(!v)return;const k=(T().notes||[]).find(z=>z.id===x.id);if(k&&k.text!==v){k.text=v;k.edited=Date.now();commit()}paintNotes(box,T())};cn.onclick=()=>paintNotes(box,T())};
+   const del=document.createElement('button');del.type='button';del.className='red';del.textContent='Delete';
+   del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Delete for good?';setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.textContent='Delete'}},3000);return}
+    const u=T();u.notes=(u.notes||[]).filter(z=>z.id!==x.id);if(!u.notes.length)delete u.notes;commit();paintNotes(box,T())};
+   m.append(ed,del)}
+  el.append(m,txt);L.appendChild(el)}
+ const add=document.createElement('div');add.className='nadd';const ta=document.createElement('textarea');ta.placeholder='Add a note…';ta.rows=1;ta.maxLength=2000;
+ const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Add note';
+ b.onclick=()=>{const v=ta.value.trim();if(!v||viewOnly||!me)return;const u=T();u.notes=[...(Array.isArray(u.notes)?u.notes:[]),{id:uid(),by:me.uid,name:myName(),at:Date.now(),text:v}];commit();paintNotes(box,T());box.querySelector('.nlist').scrollTop=1e9};
+ ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();b.click()}});
+ add.append(ta,b);box.append(h,L,add);L.scrollTop=1e9}
+// tap a finished or archived task (or its 📝 Notes button) to see its details and every note
+$('#sheet').addEventListener('click',e=>{const r=e.target.closest('tr[data-t]');if(!r)return;const b=e.target.closest('[data-notes]');
+ if(!b&&e.target.closest('button,input,a,select,label'))return;e.stopPropagation();const t=state.tasks.find(x=>x.id===r.dataset.t);if(!t)return;
+ $('#ndTitle').textContent=t.name;$('#ndSub').textContent=(t.status==='done'?'✓ Finished':'Archived')+' · '+areaOf(t.area).name;
+ const I=$('#ndInfo');I.replaceChildren();const row=(k,v)=>{if(v==null||v==='')return;const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;I.append(dt,dd)};
+ row('Project',areaOf(t.area).name);row('Started',t.start?short(t.start):'Not on the timeline');row('Days of work',(t.planned??t.days)+((t.planned??t.days)==1?' day':' days'));
+ row('Must be done by',t.due?short(t.due):'');row('Weekends',t.weekends?'Works weekends':'Weekends off');
+ if(t.status==='done')row('Finished',t.finished?short(t.finished):'');if(t.status==='deleted')row('Archived',t.deleted?short(t.deleted):'');
+ const ps=preds(t);if(ps.length)row('Waited for',ps.map(p=>p.name).join(', '));
+ if(t.createdAt)row('Entered',fmtAt(t.createdAt));if(t.finishedAt)row('Marked finished',fmtAt(t.finishedAt));
+ paintNotes($('#ndNotes'),t);$('#notesDlg').showModal();$('#ndNotes .nlist').scrollTop=1e9});
+$('#notesDlg').addEventListener('close',()=>renderBottom());
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const t=state.tasks.find(x=>x.id===b.closest('tr').dataset.t);
  if(b.dataset.act==='kill'){ // permanent: ask once on the button itself
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete forever?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete'}},3000);return}
@@ -1166,7 +1229,7 @@ function paintDeps(){const box=$('#ddeps');box.replaceChildren();if(!cur)return;
  const mk=(label,f,to)=>{const s=document.createElement('span');s.className='dep';s.textContent=label;if(!viewOnly){const x=document.createElement('button');x.type='button';x.textContent='×';x.title='Unlink';x.onclick=()=>{unlink(f,to);paintDeps()};s.appendChild(x)}box.appendChild(s)};
  for(const p of preds(cur))mk((p.status?'✓ ':'🔒 ')+'Waits for '+p.name,p.id,cur.id);
  for(const s of state.tasks)if(!s.status&&(s.after||[]).includes(cur.id))mk('⏭ '+s.name+' waits for this',cur.id,s.id)}
-function openDlg(t,fromChart){cur=t;{const p=$('#dprompt');p.hidden=!fromChart||viewOnly||!t.start;p.classList.toggle('on',!!t.prompted);p.textContent=t.prompted?'⚡ Prompted ✓':'⚡ Prompted'}$('#dform').classList.toggle('ro',viewOnly);['dname','dstart','ddays','ddue','dwk'].forEach(i=>$('#'+i).disabled=viewOnly);$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();paintDeps();$('#dlg').showModal();grow($('#dname'));if(matchMedia('(pointer:coarse)').matches)document.activeElement?.blur?.()}
+function openDlg(t,fromChart){cur=t;{const p=$('#dprompt');p.hidden=!fromChart||viewOnly||!t.start;p.classList.toggle('on',!!t.prompted);p.textContent=t.prompted?'⚡ Prompted ✓':'⚡ Prompted'}$('#dform').classList.toggle('ro',viewOnly);['dname','dstart','ddays','ddue','dwk'].forEach(i=>$('#'+i).disabled=viewOnly);$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();paintDeps();paintNotes($('#dnotes'),t);$('#dlg').showModal();grow($('#dname'));if(matchMedia('(pointer:coarse)').matches)document.activeElement?.blur?.()}
 $('#dform').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.tagName==='INPUT'||e.target.id==='dname')){e.preventDefault();$('#dlg').close('save')}});
 ['#ddays','#dwk','#dstart'].forEach(s=>$(s).addEventListener('input',updEnd));
 $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)return;
