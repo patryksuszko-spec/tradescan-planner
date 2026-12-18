@@ -179,6 +179,19 @@ input.hearing{outline:3px solid #e5352b;outline-offset:2px}
 #dprompt.on{background:#fff;color:#c46a00;box-shadow:inset 0 0 0 2px #ff9100}
 .blab{position:absolute;height:32px;display:flex;align-items:center;font-size:13px;font-weight:600;white-space:nowrap;color:var(--ink);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .due{position:absolute;width:0;border-left:2px dashed var(--late)}
+/* dependencies: drop a task from the list onto a bar and say Yes; arrows join linked bars */
+svg.links{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:1}
+svg.links path.ln{fill:none;stroke:#5f6b7a;stroke-width:2}
+svg.links path.hit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
+svg.links path.ln.sel{stroke:#e5352b;stroke-width:3}
+.bar.lktarget{box-shadow:0 0 0 3px #fff,0 0 0 6px #1a73e8,0 0 18px 6px rgba(26,115,232,.45)}
+#tl.target.onbar .drop{opacity:0}
+#depAsk{border:0;border-radius:18px;padding:20px;max-width:360px;width:calc(100% - 32px);box-shadow:0 20px 50px rgba(0,0,0,.3)}#depAsk::backdrop{background:rgba(0,0,0,.35)}
+#depAsk h3{margin:0 0 8px;font-size:18px}#depAsk p{margin:0 0 16px;font-size:15px;line-height:1.4}#depAsk .drow{display:flex;gap:10px;justify-content:flex-end}#depAsk .btn{font-size:16px;padding:12px 22px}
+.unlk{position:absolute;z-index:4;transform:translate(-50%,-50%);border:0;border-radius:999px;background:#e5352b;color:#fff;font:700 12px/1 system-ui;padding:7px 11px;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
+#ddeps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#ddeps:empty{display:none}
+#ddeps .dep{display:inline-flex;align-items:center;gap:6px;background:#eef2f7;border-radius:999px;padding:5px 6px 5px 10px;font-size:13px}
+#ddeps .dep button{border:0;background:#cfd6df;border-radius:50%;width:20px;height:20px;font-weight:800;cursor:pointer;line-height:20px;padding:0}
 .drop{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--accent) 22%,transparent);border-left:3px solid var(--accent);border-radius:6px;pointer-events:none;display:none;z-index:3}
 .drop span{position:sticky;top:6px;margin:6px;display:inline-block;background:var(--accent);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .hint{color:var(--mute);font-size:13px;margin:8px 2px 0}
@@ -255,6 +268,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 <li><b>Drag</b> a task onto the timeline and drop it on the day it should start.</li>
 <li>Drag a bar to <b>move</b> it. Drag its <b>right end</b> to make it longer or shorter. Striped parts are weekends off.</li>
 <li>Drag a bar back onto a project colour to take it off the timeline.</li>
+<li><b>Link tasks:</b> drag a task from the list and hold it over a bar on the timeline. When it asks <b>Link these tasks?</b>, press Yes. An arrow joins them. The waiting task always starts the day after the first one finishes and moves whenever it moves. It shows 🔒 and can't be marked finished until the first one is. Drag a linked task anywhere else on the timeline and it stands on its own again. Drop a bar on another bar to link it the same way. You can also tap an arrow and press <b>Unlink</b>.</li>
 <li>If a task runs past its finish, it stretches day by day and shows how late it is.</li></ul>
 <h4>4. Task details</h4><ul>
 <li>Tap any bar or task to change its name, start date, days, <b>must be done by</b> date and weekend setting.</li>
@@ -314,6 +328,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <label for="remTo" style="margin-top:10px">Send to</label><input type="email" id="remTo" inputmode="email" autocomplete="email" placeholder="name@example.com">
  <p class="hint" id="remWhere" style="margin:10px 0 0"></p>
  <div class="drow"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="save">Save</button></div></form></dialog>
+<dialog id="depAsk"><form method="dialog"><h3>Link these tasks?</h3><p id="depQ"></p><p id="depWhy" class="hint" style="font-size:13px"></p><div class="drow"><button class="btn ghost" value="no">No</button><button class="btn" value="yes">Yes</button></div></form></dialog>
 <dialog id="dlg"><form method="dialog" id="dform">
  <h3 id="dtitle" style="margin:0 0 4px;font-size:18px"></h3>
  <label for="dname">Task</label><textarea id="dname" class="grow" rows="1"></textarea>
@@ -322,6 +337,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <label for="ddue">Must be done by</label><input id="ddue" type="date">
  <label class="chk"><input type="checkbox" id="dwk"> Work on weekends</label>
  <p id="dend" class="hint" style="margin-top:10px"></p>
+ <div id="ddeps"></div>
  <div class="drow" style="justify-content:space-between"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" value="prompt" id="dprompt" hidden>⚡ Prompted</button><button class="btn" value="done" style="background:linear-gradient(180deg,#34c46e,#0f9d58);box-shadow:0 2px 0 #0a6e3d">✓ Mark finished</button></span><button class="btn ghost" value="del" style="color:#e5352b">Archive</button></div>
  <div class="drow"><button class="btn ghost" value="unplace" id="dun">Back to list</button><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="save">Save</button></div>
 </form></dialog>
@@ -345,6 +361,22 @@ const isWE=i=>{const g=addD(day0,i).getDay();return g===0||g===6};
 function span(t,startIdx){let s=startIdx??dIdx(t.start);if(!t.weekends)while(isWE(s))s++;
  let n=Math.max(1,t.days|0),e=s-1;while(n>0){e++;if(t.weekends||!isWE(e))n--}return [s,e]}
 function workDays(t,s,e){let n=0;for(let i=s;i<=e;i++)if(t.weekends||!isWE(i))n++;return Math.max(1,n)}
+// ---- dependencies: t.after lists the tasks t waits for ----
+const onChart=t=>!!(t&&t.start&&!t.status&&!(areaOf(t.area).archived));
+const taskById=id=>state.tasks.find(x=>x.id===id);
+const preds=t=>(Array.isArray(t.after)?t.after:[]).map(taskById).filter(Boolean);
+const waitsOn=t=>preds(t).filter(p=>!p.status);              // not finished yet
+function dependsOn(a,b,seen=new Set()){if(a===b)return true;if(seen.has(a.id))return false;seen.add(a.id);return preds(a).some(p=>dependsOn(p,b,seen))}
+let ends=new Map();function snapEnds(){ends=new Map(state.tasks.filter(onChart).map(t=>[t.id,span(t)[1]]))}
+// when a task moves or changes length, everything waiting on it moves the same way;
+// then nothing may start before the day after every task it waits for has finished
+function linkFix(){const q=[],moved=new Map();
+ for(const t of state.tasks)if(onChart(t)&&ends.has(t.id)){const d=span(t)[1]-ends.get(t.id);if(d){moved.set(t.id,d);q.push(t.id)}}
+ while(q.length){const id=q.shift(),d=moved.get(id);
+  for(const s of state.tasks)if(onChart(s)&&!moved.has(s.id)&&(s.after||[]).includes(id)){const e0=span(s)[1];s.start=iso(addD(day0,span(s,dIdx(s.start)+d)[0]));moved.set(s.id,span(s)[1]-e0);q.push(s.id)}}
+ for(let k=0,ch=true;ch&&k<60;k++){ch=false;
+  for(const t of state.tasks){if(!onChart(t))continue;const ps=preds(t).filter(onChart);if(!ps.length)continue;
+   const m=Math.max(...ps.map(p=>span(p)[1]))+1;if(span(t)[0]<m){t.start=iso(addD(day0,span(t,m)[0]));ch=true}}}}
 
 let viewOnly=false, state={areas:[],tasks:[],rev:-1}, open={}, docRef=null, saving=false, again=false, busy=false;
 try{open=JSON.parse(localStorage.getItem('tsOpen')||'{}')}catch(e){}
@@ -358,7 +390,7 @@ function stamp(){const now=Date.now();for(const t of state.tasks){
 const fmtDur=ms=>{if(!(ms>=0))return'—';const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;
  return (d?d+(d===1?' day ':' days '):'')+(d||h?h+' h ':'')+mi+' min'};
 const fmtAt=ms=>ms?new Date(ms).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
-function commit(){if(viewOnly){render();return}stamp();state.rev=(state.rev|0)+1;render();save()}
+function commit(){if(viewOnly){render();return}linkFix();snapEnds();stamp();state.rev=(state.rev|0)+1;render();save()}
 // ---- sync between devices ----
 // Every device keeps `base`: the last copy it got from (or wrote to) the server. When it saves or hears
 // from the server, it works out what changed on this device since `base` (added, edited, removed or
@@ -406,7 +438,7 @@ function applyRemote(){pendingRemote=false;if(!remote)return;if(busy||saving){pe
  const L=plain(state),had=base!=null;const m=had?mergeState(remote,base,L):plain(remote);m.rev=Math.max(remote.rev|0,L.rev|0);
  const localEdits=had&&(J(m.tasks)!==J(remote.tasks)||J(m.areas)!==J(remote.areas));
  base=plain(remote);
- state={areas:m.areas,tasks:m.tasks,rev:m.rev,prefs:m.prefs||{},crewEmails:Array.isArray(m.crewEmails)?m.crewEmails:[]};render();rollOver();applyOwnFinished();
+ state={areas:m.areas,tasks:m.tasks,rev:m.rev,prefs:m.prefs||{},crewEmails:Array.isArray(m.crewEmails)?m.crewEmails:[]};snapEnds();render();rollOver();applyOwnFinished();
  if(localEdits)save();
  if(!landed){landed=true;requestAnimationFrame(()=>requestAnimationFrame(goToday));setTimeout(()=>{flushRecQ();try{paintProj()}catch(_){}},0)}}
 
@@ -436,11 +468,17 @@ function renderTL(){
   placed=out.flatMap(g=>g.map((p,i)=>[p,i]).sort((x,y)=>(ai(x[0].t.area)-ai(y[0].t.area))||(x[1]-y[1])).map(x=>x[0]))}
  const rows=$('#rows');rows.style.height=Math.max(320,placed.length*ROWH+50)+'px';
  rows.innerHTML=bg+'<div class="drop" id="drop"><span></span></div>'+(placed.length?'':'<div class="empty">Drag a task from the list and drop it on the day you want to start.</div>')+
-  placed.map(({t,se:[s,e]},r)=>{const late=t.due&&iso(addD(day0,e))>t.due,y=r*ROWH+14;let off='';
+  (()=>{const pos=new Map(placed.map(({t,se},r)=>[t.id,{s:se[0],e:se[1],y:r*ROWH+14+16}]));let p='';
+   for(const {t} of placed)for(const pr of preds(t)){const a=pos.get(pr.id),b=pos.get(t.id);if(!a||!b)continue;
+    const x1=(a.e+1)*DAYW-2,x2=b.s*DAYW+2,y1=a.y,y2=b.y,xm=Math.min(x1+10,x2-8),dy=y2>y1?-1:1;
+    const d=`M${x1} ${y1} H${Math.max(xm,x1)} V${y2} H${x2-2}`;
+    p+=`<path class="ln" d="${d}" marker-end="url(#ah)" data-f="${esc(pr.id)}" data-to="${esc(t.id)}"/><path class="hit" d="${d}" data-f="${esc(pr.id)}" data-to="${esc(t.id)}"/>`}
+   return `<svg class="links" width="${NDAYS*DAYW}" height="${Math.max(320,placed.length*ROWH+50)}"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5f6b7a"/></marker></defs>${p}</svg>`})()+
+  placed.map(({t,se:[s,e]},r)=>{const late=t.due&&iso(addD(day0,e))>t.due,y=r*ROWH+14,lock=waitsOn(t).length>0;let off='';
    if(!t.weekends)for(let i=s;i<=e;i++)if(isWE(i))off+=`<span class="off" style="left:${(i-s)*DAYW}px;width:${DAYW}px"></span>`;
    return (t.due?`<div class="due" style="left:${(dIdx(t.due)+1)*DAYW}px;top:${y-4}px;height:40px"></div>`:'')+
    `<div class="bar ${late?'late':''} ${t.prompted?'prompted':''}" data-t="${esc(t.id)}" style="--c:${col(areaOf(t.area).color)};left:${s*DAYW+2}px;top:${y}px;width:${(e-s+1)*DAYW-4}px" title="${esc(t.name)}">${off}<span style="position:relative">${esc(t.days)}d${t.planned!=null&&t.days>t.planned?` (+${t.days-t.planned} late)`:''}</span><span class="rz"></span></div>
-    <div class="blab ${t.prompted?'prompted':''}" data-t="${esc(t.id)}" style="left:${(e+1)*DAYW+8}px;top:${y}px">${t.prompted?'⚡ ':''}${esc(t.name)}${late?' · late':''}</div>`}).join('');
+    <div class="blab ${t.prompted?'prompted':''}" data-t="${esc(t.id)}" style="left:${(e+1)*DAYW+8}px;top:${y}px">${lock?'🔒 ':''}${t.prompted?'⚡ ':''}${esc(t.name)}${late?' · late':''}</div>`}).join('');
 }
 let tab=null;const hQuery={};
 const short=s=>s?parse(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—';
@@ -618,7 +656,7 @@ function lift(x,y){D.on=true;busy=true;
   g.innerHTML='<span></span><i></i>';g.firstChild.textContent=D.t.name;g.lastChild.textContent=D.t.days+(D.t.days==1?' day':' days');document.body.appendChild(g);D.g=g;D.el.classList.add('src');navigator.vibrate?.(15);
   g.style.translate=`${x-24}px ${y-22}px`}}
 $('#list').addEventListener('pointerdown',e=>{const c=e.target.closest('.chip');if(!c||e.target.closest('input,button'))return;down(e,'chip',c)});
-$('#rows').addEventListener('pointerdown',e=>{const l=e.target.closest('.blab');const b=e.target.closest('.bar')||(l&&$('#rows').querySelector(`.bar[data-t="${CSS.escape(l.dataset.t)}"]`));if(!b)return;e.preventDefault();down(e,'bar',b)});
+$('#rows').addEventListener('pointerdown',e=>{if(e.target.closest('.unlk,svg.links'))return;const l=e.target.closest('.blab');const b=e.target.closest('.bar')||(l&&$('#rows').querySelector(`.bar[data-t="${CSS.escape(l.dataset.t)}"]`));if(!b)return;e.preventDefault();down(e,'bar',b)});
 document.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.pid)return;D.x=e.clientX;D.y=e.clientY;
  const far=Math.hypot(e.clientX-D.x0,e.clientY-D.y0)>=6;if(far)D.moved=true;
  if(!D.on){if(!far)return;clearTimeout(D.hold);lift(e.clientX,e.clientY)}else if(!D.moved)return;
@@ -626,20 +664,40 @@ document.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.pid)return;D.
  D.g.style.translate=`${e.clientX-24}px ${e.clientY-22}px`;
  autoScroll(e.clientX,e.clientY);
  const d=dayAt(e.clientX,e.clientY),ar=areaAt(e.clientX,e.clientY);
+ {const nb=!D.rz&&!viewOnly?barUnder(e.clientX,e.clientY,D.t.id):null;if(nb!==D.ob){D.ob?.classList.remove('lktarget');nb?.classList.add('lktarget');D.ob=nb}$('#tl').classList.toggle('onbar',!!nb)}
  $('#tl').classList.toggle('target',d!=null);document.querySelectorAll('.area.target').forEach(x=>x!==ar&&x.classList.remove('target'));ar&&ar.classList.add('target');
  showDrop(d)});
 function up(e){if(!D||e.pointerId!==D.pid)return;const d0=D;D=null;busy=false;if(pendingRemote)setTimeout(applyRemote,0);clearTimeout(d0.hold);
  document.querySelectorAll('.target').forEach(x=>x.classList.remove('target'));
- if(d0.g)d0.g.remove();d0.el.classList.remove('src');stopScroll();
+ if(d0.g)d0.g.remove();d0.el.classList.remove('src');stopScroll();d0.ob?.classList.remove('lktarget');$('#tl').classList.remove('onbar');
  if(!d0.on){if(e.type==='pointerup')openDlg(d0.t,d0.kind==='bar');return}
  if(d0.rz){const [s]=span(d0.t),e2=s+Math.max(1,Math.round((d0.el.offsetWidth+4)/DAYW))-1;d0.t.days=workDays(d0.t,s,e2);delete d0.t.planned;commit();return}
  if(e.type==='pointercancel'||!d0.moved){render();return}
  const d=dayAt(e.clientX,e.clientY),ar=areaAt(e.clientX,e.clientY);
- if(d!=null){d0.t.start=iso(addD(day0,span(d0.t,d)[0]));delete d0.t.planned;commit()}
+ {const ob=!viewOnly?barUnder(e.clientX,e.clientY,d0.t.id):null,first=ob&&taskById(ob.dataset.t);if(first){askDep(d0.t,first,d);return}}
+ if(d!=null){const was=preds(d0.t).length;if(d0.kind==='bar'&&was){delete d0.t.after;say('Unlinked: “'+d0.t.name+'” no longer waits for another task.',3500)}d0.t.start=iso(addD(day0,span(d0.t,d)[0]));delete d0.t.planned;commit()}
  else if(ar){d0.t.start=null;d0.t.area=ar.dataset.a;open[ar.dataset.a]=true;commit()}
  else render()}
 document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.chip, .bar, .blab'))e.preventDefault()});
+// ---- link two tasks: drop a task from the list onto a bar, then Yes ----
+function barUnder(x,y,skip){for(const el of document.elementsFromPoint(x,y)){const b=el.closest?.('.bar')||(el.closest?.('.blab')&&$('#rows').querySelector(`.bar[data-t="${CSS.escape(el.closest('.blab').dataset.t)}"]`));if(b&&b.closest('#rows')&&b.dataset.t!==skip)return b}return null}
+function askDep(t,first,dayIdx){const dl=$('#depAsk');$('#depQ').textContent='Start “'+t.name+'” after “'+first.name+'” is finished?';
+ const fin=addD(day0,span(first)[1]+1);$('#depWhy').textContent='Yes: it starts '+fmt(fin)+', the day after, and moves whenever “'+first.name+'” moves. No: it just goes on the day you dropped it.';
+ dl.onclose=()=>{const v=dl.returnValue;dl.onclose=null;
+  if(v==='yes'){if(dependsOn(first,t)){say('Can\'t link those: “'+first.name+'” already waits for “'+t.name+'”.',4500);return}
+   t.after=t.start?[first.id]:[...new Set([...(Array.isArray(t.after)?t.after:[]),first.id])];t.start=iso(addD(day0,span(t,span(first)[1]+1)[0]));delete t.planned;commit();say('🔗 “'+t.name+'” now waits for “'+first.name+'”.',4000)}
+  else if(v==='no'&&dayIdx!=null){if(t.start)delete t.after;t.start=iso(addD(day0,span(t,dayIdx)[0]));delete t.planned;commit()}
+  else render()};
+ dl.returnValue='';dl.showModal()}
+// tap an arrow, then Unlink
+function unlink(f,to){const t=taskById(to);if(!t)return;t.after=(t.after||[]).filter(x=>x!==f);if(!t.after.length)delete t.after;commit()}
+$('#rows').addEventListener('click',e=>{const u=e.target.closest('.unlk');if(u){e.stopPropagation();unlink(u.dataset.f,u.dataset.to);return}
+ $('#rows').querySelectorAll('.unlk').forEach(x=>x.remove());$('#rows').querySelectorAll('path.ln.sel').forEach(x=>x.classList.remove('sel'));
+ const h=e.target.closest('path.hit');if(!h||viewOnly)return;e.stopPropagation();
+ const ln=h.previousElementSibling;ln.classList.add('sel');const bb=h.getBBox(),rb=$('#rows').getBoundingClientRect();
+ const btn=document.createElement('button');btn.type='button';btn.className='unlk';btn.textContent='✕ Unlink';btn.dataset.f=h.dataset.f;btn.dataset.to=h.dataset.to;
+ btn.style.left=(bb.x+bb.width/2)+'px';btn.style.top=(bb.y+bb.height/2)+'px';$('#rows').appendChild(btn)});
 // ===================== TS3D voice assistant =====================
 // Self-contained: it only talks to the planner through HOST below, so the same
 // assistant can be dropped into another app (e.g. TradeScan3D) with a new HOST.
@@ -1093,7 +1151,11 @@ function stopScroll(){sx=sy=0}
 let cur=null;
 function updEnd(){if(!cur)return;const t={...cur,days:parseInt($('#ddays').value)||1,weekends:$('#dwk').checked,start:$('#dstart').value||cur.start};
  $('#dend').textContent=(t.start?'Finishes '+fmt(addD(day0,span(t)[1])):'')+(t.placedAt&&!t.status?` · on the chart since ${fmtAt(t.placedAt)} (${fmtDur(Date.now()-t.placedAt)} so far)`:'')+(t.createdAt?` · entered ${fmtAt(t.createdAt)}`:'')}
-function openDlg(t,fromChart){cur=t;{const p=$('#dprompt');p.hidden=!fromChart||viewOnly||!t.start;p.classList.toggle('on',!!t.prompted);p.textContent=t.prompted?'⚡ Prompted ✓':'⚡ Prompted'}$('#dform').classList.toggle('ro',viewOnly);['dname','dstart','ddays','ddue','dwk'].forEach(i=>$('#'+i).disabled=viewOnly);$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();$('#dlg').showModal();grow($('#dname'));if(matchMedia('(pointer:coarse)').matches)document.activeElement?.blur?.()}
+function paintDeps(){const box=$('#ddeps');box.replaceChildren();if(!cur)return;
+ const mk=(label,f,to)=>{const s=document.createElement('span');s.className='dep';s.textContent=label;if(!viewOnly){const x=document.createElement('button');x.type='button';x.textContent='×';x.title='Unlink';x.onclick=()=>{unlink(f,to);paintDeps()};s.appendChild(x)}box.appendChild(s)};
+ for(const p of preds(cur))mk((p.status?'✓ ':'🔒 ')+'Waits for '+p.name,p.id,cur.id);
+ for(const s of state.tasks)if(!s.status&&(s.after||[]).includes(cur.id))mk('⏭ '+s.name+' waits for this',cur.id,s.id)}
+function openDlg(t,fromChart){cur=t;{const p=$('#dprompt');p.hidden=!fromChart||viewOnly||!t.start;p.classList.toggle('on',!!t.prompted);p.textContent=t.prompted?'⚡ Prompted ✓':'⚡ Prompted'}$('#dform').classList.toggle('ro',viewOnly);['dname','dstart','ddays','ddue','dwk'].forEach(i=>$('#'+i).disabled=viewOnly);$('#dtitle').textContent=areaOf(t.area).name||'Task';$('#dname').value=t.name;$('#dstart').value=t.start||'';$('#ddays').value=t.days;$('#ddue').value=t.due||'';$('#dwk').checked=!!t.weekends;$('#dun').hidden=!t.start;updEnd();paintDeps();$('#dlg').showModal();grow($('#dname'));if(matchMedia('(pointer:coarse)').matches)document.activeElement?.blur?.()}
 $('#dform').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.tagName==='INPUT'||e.target.id==='dname')){e.preventDefault();$('#dlg').close('save')}});
 ['#ddays','#dwk','#dstart'].forEach(s=>$(s).addEventListener('input',updEnd));
 $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)return;
@@ -1103,6 +1165,7 @@ $('#dlg').addEventListener('close',()=>{const v=$('#dlg').returnValue;if(!cur)re
  if(v==='save'){const was=cur.start+'|'+cur.days;cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);if(cur.start+'|'+cur.days!==was)delete cur.planned;cur.due=$('#ddue').value||null;cur.weekends=$('#dwk').checked;commit()}
  if(v==='prompt'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.prompted=!cur.prompted;if(!cur.prompted)delete cur.prompted;commit()}
  if(v==='unplace'){cur.start=null;commit()}
+ if(v==='done'&&waitsOn(cur).length){const w=waitsOn(cur).map(p=>'“'+p.name+'”').join(' and ');say('🔒 Finish '+w+' first. “'+cur.name+'” waits for it.',5000);return}
  if(v==='done'){cur.name=$('#dname').value.replace(/\s+/g,' ').trim()||cur.name;cur.start=$('#dstart').value||cur.start;cur.days=Math.max(1,parseInt($('#ddays').value)||cur.days);cur.weekends=$('#dwk').checked;cur.status='done';delete cur.prompted;cur.finished=iso(today);commit();tab='done';renderBottom()}
  if(v==='del'){cur.status='deleted';cur.deleted=iso(today);commit()}
  cur=null});
