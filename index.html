@@ -246,19 +246,21 @@ dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(3px);bac
 /* every pop-up has a strong blue border so it never blends into the page behind it */
 dialog[open]{border:3px solid #1a73e8!important;box-shadow:0 0 0 6px rgba(26,115,232,.22),0 30px 80px rgba(0,0,0,.5)!important}
 /* a task's details open big: nearly the whole screen, with the notes taking all the spare room */
-#dlg[open],#notesDlg[open]{width:min(880px,calc(100vw - 24px))!important;max-width:none;height:calc(100dvh - 24px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;padding:22px}
+#dlg[open],#notesDlg[open]{width:min(820px,calc(100vw - 32px))!important;max-width:none;height:70dvh;max-height:70dvh;display:flex;flex-direction:column;padding:22px}
 #dform{display:flex;flex-direction:column;flex:1 0 auto;min-height:100%}
-#dnotes,#ndNotes{flex:1 0 280px;display:flex;flex-direction:column}
+#dnotes,#ndNotes{flex:1 0 220px;display:flex;flex-direction:column}
 #dnotes .nlist,#ndNotes .nlist{flex:1 1 auto;max-height:none;min-height:140px}
 #notesDlg .drow{justify-content:center!important}#notesDlg .drow .btn{min-width:200px;font-size:18px;padding:14px 28px}
 #notesDlg h3{font-size:22px}
 /* Manage crew: big, easy-to-read text */
-#cdlg[open]{width:min(880px,calc(100vw - 24px))!important;max-width:none;min-height:min(80dvh,760px);padding:26px;font-size:22px}
+#cdlg[open]{width:min(820px,calc(100vw - 32px))!important;max-width:none;max-height:70dvh;padding:26px;font-size:22px}
 #cdlg h3{font-size:34px!important;margin-bottom:10px!important}#cdlg .hint{font-size:20px!important;line-height:1.4}
 #cdlg label{font-size:20px;margin:16px 0 6px}#cdlg input{font-size:22px;padding:14px 16px}
 #cdlg .btn{font-size:22px;padding:14px 26px}#cdlg .sm{font-size:18px;padding:10px 16px}
 .crewRow .who b{font-size:24px}.crewRow .who small{font-size:18px}.crewRow .st{font-size:17px!important}.crewRow{padding:16px 0}
-html.phone dialog:not(#depAsk){width:calc(100vw - 20px)!important;max-width:none}
+html.phone dialog:not(#depAsk){width:calc(100vw - 32px)!important;max-width:none}
+/* every pop-up (except the small two-button question) takes about 70% of the screen and scrolls inside if needed */
+dialog[open]:not(#depAsk){width:min(820px,calc(100vw - 32px))!important;max-width:none;height:70dvh;max-height:70dvh}
 html.phone #dlg{padding:20px}
 dialog label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 dialog input{width:100%;font:16px Figtree,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);user-select:text}
