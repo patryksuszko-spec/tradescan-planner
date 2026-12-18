@@ -23,7 +23,7 @@ struct PlannerScreen: View {
             WebView(model: model)
             if model.failed {
                 VStack(spacing: 14) {
-                    Text("Can't reach the planner").font(.title3.bold())
+                    Text("Can't reach Ganttwise").font(.title3.bold())
                     Text("Check your internet connection, then try again.").foregroundStyle(.secondary)
                     Button("Try again") { model.reload() }.buttonStyle(.borderedProminent)
                 }
@@ -137,12 +137,12 @@ final class Dictation: NSObject, WKScriptMessageHandler {
         SFSpeechRecognizer.requestAuthorization { status in
             DispatchQueue.main.async {
                 guard status == .authorized else {
-                    self.js("__dictErr", ["Speech recognition is off for this app. Turn it on in Settings, TS3D Planner."]); return
+                    self.js("__dictErr", ["Speech recognition is off for this app. Turn it on in Settings, Ganttwise."]); return
                 }
                 AVAudioApplication.requestRecordPermission { ok in
                     DispatchQueue.main.async {
                         if ok { self.begin() }
-                        else { self.js("__dictErr", ["The microphone is off for this app. Turn it on in Settings, TS3D Planner."]) }
+                        else { self.js("__dictErr", ["The microphone is off for this app. Turn it on in Settings, Ganttwise."]) }
                     }
                 }
             }
