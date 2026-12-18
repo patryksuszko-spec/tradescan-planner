@@ -17,10 +17,17 @@ struct PlannerApp: App {
 
 struct PlannerScreen: View {
     @StateObject private var model = WebModel()
+    @StateObject private var sub = Subscription()
+    @Environment(\.scenePhase) private var phase
     var body: some View {
         ZStack {
             (model.dark ? Color(white: 0.12) : Color(red: 0.97, green: 0.97, blue: 0.98)).ignoresSafeArea()  // goes dark with the Keep awake dimming
             WebView(model: model)
+            if model.mustPay, sub.active == false {
+                SubscribeScreen(sub: sub, uid: model.uid,
+                                signOut: { model.press("acctOut") },
+                                deleteAccount: { model.deleting = true; model.press("delBtn") })
+            }
             if model.failed {
                 VStack(spacing: 14) {
                     Text("Can't reach Ganttalk").font(.title3.bold())
@@ -32,12 +39,20 @@ struct PlannerScreen: View {
                 .shadow(radius: 12)
             }
         }
+        .onChange(of: phase) { _, p in if p == .active { Task { await sub.refresh() } } }   // a subscription that ended meanwhile
     }
 }
 
 final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
     @Published var failed = false
     @Published var dark = false
+    // who is signed in, as the planner page says (tellApp): only "owner" is asked to subscribe
+    @Published private(set) var uid = ""
+    @Published private var role = "none"
+    @Published var deleting = false     // the page's own "Delete my account" window is open: the subscription screen steps aside
+    var mustPay: Bool { role == "owner" && !uid.isEmpty && !deleting }
+    func signedIn(_ uid: String, _ role: String) { self.uid = uid; self.role = role; deleting = false }
+    func press(_ id: String) { webView.evaluateJavaScript("document.getElementById('" + id + "')?.click()") }
     let webView: WKWebView
     private let dictation: Dictation
     private let reminders: DailyReminders
@@ -54,6 +69,8 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
         config.userContentController.add(pr, name: "print")  // the planner's Print today button
         let aw = Awake()
         config.userContentController.add(aw, name: "awake")  // Keep awake button on the opening screen
+        let ac = AccountNews()
+        config.userContentController.add(ac, name: "account")  // who is signed in, for the subscription
         dictation = d
         reminders = r
         printer = pr
@@ -61,6 +78,7 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
         super.init()
         dictation.webView = webView
         printer.webView = webView
+        ac.onChange = { [weak self] uid, role in self?.signedIn(uid, role) }
         aw.onDim = { [weak self] d in self?.dark = d }
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = false
@@ -301,5 +319,15 @@ final class Awake: NSObject, WKScriptMessageHandler {
             default: break
             }
         }
+    }
+}
+
+// Who is signed in: the page sends {"uid": "...", "role": "none" | "free" | "owner"} whenever that changes.
+final class AccountNews: NSObject, WKScriptMessageHandler {
+    var onChange: ((String, String) -> Void)?
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard fromPlanner(message), let text = message.body as? String, let data = text.data(using: .utf8),
+              let j = try? JSONDecoder().decode([String: String].self, from: data) else { return }
+        onChange?(j["uid"] ?? "", j["role"] ?? "none")
     }
 }
