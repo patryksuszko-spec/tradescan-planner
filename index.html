@@ -10,7 +10,7 @@ if(ph){const k=0.8;m.setAttribute('content','width=device-width,initial-scale='+
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1a8cff">
 <style>html,body{margin:0}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}</style>
 </head><body>
-<title>TradeScan3D Planner</title>
+<title>Ganttwise</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
@@ -225,7 +225,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 
 <div class="wrap">
 <header>
- <div><h1>TradeScan3D Planner</h1><p class="sub">Set the days, then drag a task onto the timeline. Drag it back onto a colour to un-plan it.</p></div>
+ <div><h1>Ganttwise</h1><p class="sub">Set the days, then drag a task onto the timeline. Drag it back onto a colour to un-plan it.</p></div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><select id="planSel" hidden aria-label="Which plan to show"></select><button class="btn ghost" id="crewBtn" hidden>👥 Crew</button><button class="btn ghost" id="remBtn">🔔 Daily email</button><button class="btn ghost" id="toToday">Today</button></div>
 </header>
 <div class="grid">
@@ -248,7 +248,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <button class="sm" type="button" id="impEmpty" style="margin-top:12px">Start with an empty planner</button>
 </form></div>
 <div id="login" class="login" hidden><form id="loginForm" class="lcard">
- <h2>TradeScan3D Planner</h2><p class="sub" style="margin:0 0 12px">Sign in with your TradeScan3D account.</p>
+ <h2>Ganttwise</h2><p class="sub" style="margin:0 0 12px">Sign in with your TradeScan3D account.</p>
  <label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username" required>
  <label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password" required>
  <p id="loginErr" class="lerr"></p>
@@ -806,7 +806,7 @@ function todayListHTML(){const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&
  @page{size:letter landscape;margin:0.5in}@media print{html,body{margin:0}}</style></head><body><div class="pg"><div class="pgi"><h1>${e(title)}</h1><p class="sub">${rows.length?rows.length+(rows.length===1?' task':' tasks')+' on the chart today':'Nothing on the chart today'}${rows.some(r=>r.late)?' · '+rows.filter(r=>r.late).length+' late':''}</p>
  <div class="cols"><div><h2>On for today</h2>${rows.length?`<table><thead><tr><th></th><th>Task</th><th>Project</th><th>Started</th><th>Scheduled finish</th><th>Status</th></tr></thead><tbody>${rows.map(r=>r.html).join('')}</tbody></table>`:'<p class="sub">Nothing scheduled for today.</p>'}</div>
  <div><h2>Waiting to be planned</h2>${waiting?`<div class="wait ${nWait>18?'two':''}">${waiting}</div>`:'<p class="sub">Nothing waiting.</p>'}</div></div>
- <p class="foot">Printed ${new Date().toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} from TS3D Planner</p></div></div></body></html>`}}
+ <p class="foot">Printed ${new Date().toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} from Ganttwise</p></div></div></body></html>`}}
 // landscape letter, 0.5 in margins: 10 x 7.5 in = 960 x 720 px. Shrink the page to fit when it's long, so it's always one page.
 // Always one landscape page (10 x 7.5 in inside 0.5 in margins = 960 x 720 px): today's list on the left,
 // everything waiting on the right, scaled up or down so it fills the sheet.
@@ -825,7 +825,7 @@ prBtn.onclick=async()=>{const {title,html}=todayListHTML();const nat=window.webk
 // Hold the button and talk, let go and it's saved to Unassigned. Hold again for the next one.
 const inApp=!!window.webkit?.messageHandlers?.dictate;
 const launch=document.createElement('div');launch.id='launch';launch.hidden=true;
-launch.innerHTML=`<div class="lwrap"><div class="ltitle">TS3D Planner</div><div class="lsub">Hold the button and say a task. Let go to save it.</div>
+launch.innerHTML=`<div class="lwrap"><div class="ltitle">Ganttwise</div><div class="lsub">Hold the button and say a task. Let go to save it.</div>
 <textarea id="lText" class="grow" rows="2" readonly placeholder="Your words show up here…"></textarea>
 <button type="button" id="lRec" aria-label="Hold to record a task"><svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15zm6.5-3.5a.75.75 0 0 0-1.5 0 5 5 0 0 1-10 0 .75.75 0 0 0-1.5 0 6.5 6.5 0 0 0 5.75 6.45V20H9a.75.75 0 0 0 0 1.5h6a.75.75 0 0 0 0-1.5h-2.25v-2.05a6.5 6.5 0 0 0 5.75-6.45z"/></svg></button>
 <div class="lhint" id="lHint">Hold to record</div><ul id="lDone"></ul></div>
