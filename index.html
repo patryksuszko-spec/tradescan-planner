@@ -94,6 +94,13 @@ body.viewonly #prBtn{display:none!important}
 .lhint{font-weight:800;font-size:17px;text-align:center;min-height:24px}#lDone{list-style:none;margin:0;padding:0;width:100%;max-height:20vh;overflow-y:auto;font-size:15px;color:var(--mute)}#lDone li{padding:6px 2px;border-bottom:1px solid var(--line)}
 #launch .lwrap{min-height:0}#lDone{flex:1 1 0;min-height:0;max-height:none!important}#lRec{width:min(56vw,240px,32vh)!important;height:min(56vw,240px,32vh)!important;flex:none}
 #lctl{flex:none;display:grid;gap:12px;width:max-content;max-width:100%;margin:12px auto 0}
+/* the record button sits in the middle of the free space; the recent list stays small underneath */
+#lRec{margin-top:auto!important}#lDone{flex:0 1 auto!important;max-height:22vh!important;margin-bottom:auto}#lDone:empty{display:none}.lhint{margin-bottom:auto}
+#lDone:not(:empty)~.lhint,.lhint:has(~#lDone:not(:empty)){margin-bottom:0}
+/* iPad and other big screens: a big record button and bigger text and buttons on the opening screen */
+@media (min-width:700px) and (min-height:700px){.lwrap{max-width:760px;gap:18px}.ltitle{font-size:34px}.lsub{font-size:19px}.lhint{font-size:21px}#lDone{font-size:18px}
+ #lRec{width:min(52vw,460px,44vh)!important;height:min(52vw,460px,44vh)!important}
+ #lProj{font-size:21px;padding:18px 28px}#lAwake,#lbot>button{font-size:20px!important;padding:18px 28px!important}}
 #lProj{width:100%;box-sizing:border-box;font:800 17px Figtree,sans-serif;padding:14px 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:0 3px 0 var(--line);display:flex;align-items:center;justify-content:center;gap:10px;overflow:hidden}
 #lProj span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lProj i{font-style:normal;font-weight:600;color:var(--mute)}
 #lProj.set{background:var(--pc);border-color:var(--pc);color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--pc) 70%,#000)}#lProj.set i{color:rgba(255,255,255,.85)}
