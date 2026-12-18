@@ -126,7 +126,7 @@ input.hearing{outline:3px solid #e5352b;outline-offset:2px}
 .phead h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em}
 .ahead{display:block}
 .atop{display:flex;align-items:center;gap:10px;line-height:1.2}
-.abot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-left:22px}
+.abot{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;margin-top:8px;padding-left:22px;flex-wrap:wrap}
 .ahead .abot .cnt{margin-left:0}
 .aarch{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.15);color:#fff;font:600 12px Figtree,sans-serif;border-radius:99px;padding:2px 9px;cursor:pointer;white-space:nowrap}
 .aarch:hover{background:rgba(255,255,255,.3)}
@@ -183,6 +183,16 @@ input.hearing{outline:3px solid #e5352b;outline-offset:2px}
 .drop span{position:sticky;top:6px;margin:6px;display:inline-block;background:var(--accent);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .hint{color:var(--mute);font-size:13px;margin:8px 2px 0}
 .empty{position:sticky;left:16px;display:inline-block;margin:70px 0 0 16px;max-width:min(520px,80vw);color:var(--mute);font-size:15px}
+#signout{display:none!important}
+#acctBtn{width:40px;height:40px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center}
+#acctBtn svg{width:22px;height:22px}
+#acctMenu{position:fixed;z-index:1500;min-width:230px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.18);padding:8px}
+#acctMenu[hidden]{display:none}#acctMenu .who{font-size:13px;color:var(--mute);padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:6px;word-break:break-all}
+#acctMenu button{display:block;width:100%;text-align:left;font:700 15px Figtree,sans-serif;padding:11px 10px;border:0;border-radius:10px;background:none;color:var(--ink);cursor:pointer}#acctMenu button:hover,#acctMenu button:focus-visible{background:var(--bg)}
+#guideDlg{width:min(720px,94vw);max-height:88vh;padding:0}#guideDlg .gh{position:sticky;top:0;background:var(--panel);padding:16px 20px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+#guideDlg .gh h3{margin:0;font-size:20px;flex:1}#guideDlg .gb{padding:6px 20px 20px;font-size:15px;line-height:1.55}
+#guideDlg h4{margin:18px 0 6px;font-size:16px}#guideDlg ul{margin:0;padding-left:20px}#guideDlg li{margin:4px 0}
+#guideDlg .vid{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0 4px}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px;width:min(380px,92vw)}
 dialog label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 dialog input{width:100%;font:16px Figtree,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);user-select:text}
@@ -226,8 +236,43 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 <div class="wrap">
 <header>
  <div><h1>Ganttwise</h1><p class="sub">Set the days, then drag a task onto the timeline. Drag it back onto a colour to un-plan it.</p></div>
- <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><select id="planSel" hidden aria-label="Which plan to show"></select><button class="btn ghost" id="crewBtn" hidden>👥 Crew</button><button class="btn ghost" id="remBtn">🔔 Daily email</button><button class="btn ghost" id="toToday">Today</button></div>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><select id="planSel" hidden aria-label="Which plan to show"></select><button class="btn ghost" id="crewBtn" hidden>👥 Crew</button><button class="btn ghost" id="remBtn">🔔 Daily email</button><button class="btn ghost" id="toToday">Today</button><button class="btn ghost" id="acctBtn" type="button" aria-label="Account and help" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></div>
 </header>
+<div id="acctMenu" role="menu" hidden><div class="who" id="acctWho"></div><button type="button" role="menuitem" id="acctGuide">📖 User guide</button><button type="button" role="menuitem" id="acctOut">Sign out</button></div>
+<dialog id="guideDlg" aria-label="Ganttwise user guide"><div class="gh"><h3>Ganttwise user guide</h3><button class="btn ghost" type="button" id="guideClose">Close</button></div><div class="gb">
+<div class="vid"><span style="font-size:26px">▶</span><div style="flex:1"><b>How-to video</b><div class="hint" id="guideVidNote" style="margin:2px 0 0">A 2½-minute tour of everything below.</div></div><a class="btn" id="guideVid" target="_blank" rel="noopener" hidden>Watch</a></div>
+<h4>1. Catch ideas fast (iPhone and iPad)</h4><ul>
+<li>The app opens on the big blue button. <b>Hold</b> it and say a task, <b>let go</b> to save it. Hold again for the next one.</li>
+<li><b>Projects</b> chooses where recordings go. Pick a project and the button turns its colour. Pick Unassigned to go back.</li>
+<li><b>Keep awake</b> stops the phone locking while this screen is open. After 30 seconds the screen dims; tap to wake it.</li>
+<li><b>Enter Ganttwise</b> opens your plan.</li></ul>
+<h4>2. Projects and tasks</h4><ul>
+<li><b>+ New project</b> adds a project. Each project has its own colour. Tap a project's name to fold it open or closed, and drag its header to reorder.</li>
+<li>Tap <b>Add a task</b> under a project, type it (or hold the mic and say it) and press Add.</li>
+<li>Set how many <b>days</b> a task takes. <b>Weekends off / Works weekends</b> decides if work carries on over Saturday and Sunday.</li>
+<li>The <b>×</b> on a task archives it (it asks first). <b>Archive</b> on a project archives the whole project.</li></ul>
+<h4>3. Plan on the timeline</h4><ul>
+<li><b>Drag</b> a task onto the timeline and drop it on the day it should start.</li>
+<li>Drag a bar to <b>move</b> it. Drag its <b>right end</b> to make it longer or shorter. Striped parts are weekends off.</li>
+<li>Drag a bar back onto a project colour to take it off the timeline.</li>
+<li>If a task runs past its finish, it stretches day by day and shows how late it is.</li></ul>
+<h4>4. Task details</h4><ul>
+<li>Tap any bar or task to change its name, start date, days, <b>must be done by</b> date and weekend setting.</li>
+<li><b>⚡ Prompted</b> makes a bar stand out. <b>Mark finished</b> moves it to Finished tasks. <b>Back to list</b> takes it off the chart.</li></ul>
+<h4>5. Unassigned and the microphone</h4><ul>
+<li>Tap the blue <b>microphone</b> in the corner, talk, then tap it again. Your words become a new task at the top of <b>Unassigned</b>.</li>
+<li>Drag each Unassigned task into its project when you are ready.</li></ul>
+<h4>6. Moving around</h4><ul>
+<li>Use the slider under the chart to move through the weeks and months. <b>Today</b> jumps back to this week.</li></ul>
+<h4>7. History and search</h4><ul>
+<li><b>Finished tasks</b>, <b>Archived tasks</b> and <b>Archived projects</b> keep everything you have done, with how long each task took.</li>
+<li>Open a list and type in <b>Search this list</b> to narrow it. The <b>×</b> brings the whole list back.</li></ul>
+<h4>8. More</h4><ul>
+<li><b>Print today</b> prints a one-page list: today's tasks on the left, tasks still to plan on the right.</li>
+<li><b>Daily email</b> sends you the day's list at the time you pick, to any address you choose.</li>
+<li>The <b>Assistant</b> takes typed or spoken requests, like "what's on today" or "add call the supplier".</li>
+<li><b>Crew</b> shares your plan with people you invite.</li></ul>
+</div></dialog>
 <div class="grid">
  <section class="panel"><div class="phead"><h2>Projects</h2><button class="btn" id="addArea">+ New project</button></div><div id="list"></div></section>
  <section class="tlsec">
@@ -550,6 +595,15 @@ function syncReminders(){clearTimeout(remT);remT=setTimeout(()=>{if(!remBridge()
  const msg=JSON.stringify({items});if(msg===remLast)return;remLast=msg;remBridge().postMessage(msg)},800)}
 $('#remBtn').onclick=()=>{const {on,at}=remPrefs();$('#remOn').checked=on;$('#remAt').value=at;
  $('#remTo').value=(state.prefs||{}).remindEmail||window.__acctEmail||'';$('#remWhere').textContent='';$('#rdlg').showModal()};
+// account menu (top right): who is signed in, the user guide, sign out
+const GUIDE_VIDEO='';// YouTube link for the how-to video goes here
+{const m=$('#acctMenu'),btn=$('#acctBtn');const close=()=>{m.hidden=true;btn.setAttribute('aria-expanded','false')};
+ btn.onclick=e=>{e.stopPropagation();if(!m.hidden){close();return}const r=btn.getBoundingClientRect();m.style.top=(r.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';
+  $('#acctWho').textContent=window.__acctEmail?'Signed in as '+window.__acctEmail:'Ganttwise';$('#acctOut').hidden=$('#signout').hidden;m.hidden=false;btn.setAttribute('aria-expanded','true');$('#acctGuide').focus()};
+ document.addEventListener('click',e=>{if(!m.hidden&&!m.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ $('#acctOut').onclick=()=>{close();$('#signout').click()};
+ $('#acctGuide').onclick=()=>{close();const a=$('#guideVid');if(GUIDE_VIDEO){a.href=GUIDE_VIDEO;a.hidden=false;$('#guideVidNote').textContent='A 2½-minute tour of everything below.'}else{a.hidden=true;$('#guideVidNote').textContent='The how-to video is coming soon.'}$('#guideDlg').showModal();$('#guideDlg').scrollTop=0};
+ $('#guideClose').onclick=()=>$('#guideDlg').close();}
 $('#rdlg').addEventListener('close',()=>{if($('#rdlg').returnValue!=='save')return;const to=$('#remTo').value.trim().toLowerCase();state.prefs={...(state.prefs||{}),remind:$('#remOn').checked,remindAt:$('#remAt').value||'08:00',remindEmail:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)?to:(window.__acctEmail||'')};remLast='';commit()});
 
 
