@@ -241,14 +241,14 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 </div>
 <div id="imp" class="login" hidden style="background:color-mix(in srgb,var(--bg) 92%,transparent)"><form id="impForm" class="lcard">
  <h2>Bring your tasks over</h2>
- <p class="sub" style="margin:0 0 10px">In your Claude planner, press <b>Copy tasks for the app</b>, then paste here and press Import.</p>
+ <p class="sub" style="margin:0 0 10px">In your Claude chat, press <b>Copy tasks for the app</b>, then paste here and press Import.</p>
  <textarea id="impText" rows="6" style="width:100%;font:14px ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);user-select:text" placeholder="Paste here"></textarea>
  <p id="impErr" class="lerr"></p>
  <button class="btn" style="width:100%;margin-top:6px">Import my tasks</button>
- <button class="sm" type="button" id="impEmpty" style="margin-top:12px">Start with an empty planner</button>
+ <button class="sm" type="button" id="impEmpty" style="margin-top:12px">Start with an empty list</button>
 </form></div>
 <div id="login" class="login" hidden><form id="loginForm" class="lcard">
- <h2>Ganttwise</h2><p class="sub" style="margin:0 0 12px">Sign in with your TradeScan3D account.</p>
+ <h2>Ganttwise</h2><p class="sub" style="margin:0 0 12px">Sign in to Ganttwise.</p>
  <label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username" required>
  <label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password" required>
  <p id="loginErr" class="lerr"></p>
@@ -829,7 +829,7 @@ launch.innerHTML=`<div class="lwrap"><div class="ltitle">Ganttwise</div><div cla
 <textarea id="lText" class="grow" rows="2" readonly placeholder="Your words show up here…"></textarea>
 <button type="button" id="lRec" aria-label="Hold to record a task"><svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15zm6.5-3.5a.75.75 0 0 0-1.5 0 5 5 0 0 1-10 0 .75.75 0 0 0-1.5 0 6.5 6.5 0 0 0 5.75 6.45V20H9a.75.75 0 0 0 0 1.5h6a.75.75 0 0 0 0-1.5h-2.25v-2.05a6.5 6.5 0 0 0 5.75-6.45z"/></svg></button>
 <div class="lhint" id="lHint">Hold to record</div><ul id="lDone"></ul></div>
-<div id="lctl"><button type="button" id="lProj" aria-haspopup="dialog"><span>Projects</span><i>· Unassigned</i></button><div id="lbot"><button type="button" id="lAwake" aria-pressed="false"><span>☀︎</span><b>Keep awake</b></button><button type="button" id="lEnter">Enter planner ›</button></div></div><div id="lPick" hidden><div class="sh" role="dialog" aria-label="Choose where new tasks go"><h3>New tasks go to…</h3><div id="lPickList"></div></div></div><div id="lDim" hidden><span>Screen kept awake · tap to wake</span></div>`;
+<div id="lctl"><button type="button" id="lProj" aria-haspopup="dialog"><span>Projects</span><i>· Unassigned</i></button><div id="lbot"><button type="button" id="lAwake" aria-pressed="false"><span>☀︎</span><b>Keep awake</b></button><button type="button" id="lEnter">Enter Ganttwise ›</button></div></div><div id="lPick" hidden><div class="sh" role="dialog" aria-label="Choose where new tasks go"><h3>New tasks go to…</h3><div id="lPickList"></div></div></div><div id="lDim" hidden><span>Screen kept awake · tap to wake</span></div>`;
 document.body.appendChild(launch);
 const lText=launch.querySelector('#lText'),lRec=launch.querySelector('#lRec'),lHint=launch.querySelector('#lHint');let lOn=false;
 function showLaunch(){if(!inApp||viewOnly)return;try{paintProj()}catch(_){}stopTalk();lText.value='';grow(lText);launch.hidden=false;document.body.classList.add('launching');document.documentElement.classList.add('applaunch')}
@@ -1158,7 +1158,7 @@ async function addCrew(){const em=$('#crewEmail').value.trim().toLowerCase();con
   await setDoc(doc(fdb,'crewLinks',linkId(em)),{email:em,owner:me.uid,ownerName:String(me.displayName||emailOf(me).split('@')[0]).slice(0,80),ownerEmail:emailOf(me),plan:'main'});
   const r=await inviteAccount(em);
   msg.textContent=r==='created'?'Added. '+em+' will get two emails: one to confirm their address and one to set a password. Then they sign in at this same page.'
-   :'Added. '+em+' already has a TradeScan3D login, so they can sign in now and pick your plan at the top.';
+   :'Added. '+em+' already has a Ganttwise login, so they can sign in now and pick your plan at the top.';
   $('#crewEmail').value='';crewRows()}
  catch(e){msg.textContent='Could not add ('+(e.code||e.message||'error')+').'}
  $('#crewAdd').disabled=false}
