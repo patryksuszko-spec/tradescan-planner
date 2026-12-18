@@ -4,6 +4,9 @@
 <script>/* in the iPhone/iPad app, hide the planner from the first moment until "Enter planner" is pressed */try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.dictate)document.documentElement.className+=" applaunch"}catch(e){}</script>
 <style>html.applaunch body>*:not(#launch):not(#login){visibility:hidden!important}html.applaunch body{background:#f6f7f9}@media(prefers-color-scheme:dark){html.applaunch body{background:#0f1115}}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>/* iPhone: show the planner at a slightly smaller scale so more fits; iPad and computer unchanged */
+(()=>{try{const m=document.querySelector('meta[name=viewport]'),ph=Math.min(screen.width,screen.height)<600&&matchMedia('(pointer:coarse)').matches;
+if(ph){const k=0.8;m.setAttribute('content','width=device-width,initial-scale='+k+',minimum-scale='+k+',maximum-scale='+k+',viewport-fit=cover');document.documentElement.classList.add('phone')}}catch(e){}})()</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1a8cff">
 <style>html,body{margin:0}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}</style>
 </head><body>
