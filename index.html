@@ -223,7 +223,7 @@ body.viewonly .nadd{display:none}
 #acctBtn{width:40px;height:40px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center}
 #acctBtn svg{width:22px;height:22px}
 #acctMenu{position:fixed;z-index:1500;min-width:230px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.18);padding:8px}
-#acctMenu[hidden]{display:none}#acctMenu .who{font-size:13px;color:var(--mute);padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:6px;word-break:break-all}
+#acctMenu[hidden],#acctMenu button[hidden]{display:none}#crewBtn{display:none!important}#acctMenu .who{font-size:13px;color:var(--mute);padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:6px;word-break:break-all}
 #acctMenu button{display:block;width:100%;text-align:left;font:700 15px Figtree,sans-serif;padding:11px 10px;border:0;border-radius:10px;background:none;color:var(--ink);cursor:pointer}#acctMenu button:hover,#acctMenu button:focus-visible{background:var(--bg)}
 #guideDlg{width:min(720px,94vw);max-height:88vh;padding:0}#guideDlg .gh{position:sticky;top:0;background:var(--panel);padding:16px 20px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
 #guideDlg .gh h3{margin:0;font-size:20px;flex:1}#guideDlg .gb{padding:6px 20px 20px;font-size:15px;line-height:1.55}
@@ -306,7 +306,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
  <div><h1>Ganttalk</h1></div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><select id="planSel" hidden aria-label="Which plan to show"></select><button class="btn ghost" id="crewBtn" hidden>👥 Crew</button><button class="btn ghost" id="remBtn">🔔 Daily email</button><button class="btn ghost" id="toToday">Today</button><button class="btn ghost" id="acctBtn" type="button" aria-label="Account and help" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></div>
 </header>
-<div id="acctMenu" role="menu" hidden><div class="who" id="acctWho"></div><button type="button" role="menuitem" id="acctGuide">📖 User guide</button><button type="button" role="menuitem" id="acctOut">Sign out</button></div>
+<div id="acctMenu" role="menu" hidden><div class="who" id="acctWho"></div><button type="button" role="menuitem" id="acctCrew" hidden>👷 Crew: add or remove people</button><button type="button" role="menuitem" id="acctGuide">📖 User guide</button><button type="button" role="menuitem" id="acctOut">Sign out</button></div>
 <dialog id="guideDlg" aria-label="Ganttalk user guide"><div class="gh"><h3>Ganttalk user guide</h3><button class="btn ghost" type="button" id="guideClose">Close</button></div><div class="gb">
 <div class="vid"><span style="font-size:26px">▶</span><div style="flex:1"><b>How-to video</b><div class="hint" id="guideVidNote" style="margin:2px 0 0">A 2½-minute tour of everything below.</div></div><a class="btn" id="guideVid" target="_blank" rel="noopener" hidden>Watch</a></div>
 <h4>1. Catch ideas fast (iPhone and iPad)</h4><ul>
@@ -341,7 +341,7 @@ td input[type=date]{font:14px Figtree,sans-serif;border:1px solid var(--line);bo
 <li><b>Print today</b> prints a one-page list: today's tasks on the left, tasks still to plan on the right.</li>
 <li><b>Daily email</b> sends you the day's list at the time you pick, to any address you choose.</li>
 <li>The <b>Assistant</b> takes typed or spoken requests, like "what's on today" or "add call the supplier".</li>
-<li><b>Crew</b> shares your plan with people you invite.</li></ul>
+<li><b>Crew</b> (in the account menu, the little person at the top right) shares your plan with people you invite by email. They get an email to set their password. Crew can see the plan and mark tasks finished, but can't move, archive or delete anything.</li></ul>
 </div></dialog>
 <div class="grid">
  <section class="panel"><div class="phead"><h2>Projects</h2><button class="btn" id="addArea">+ New project</button></div><div id="list"></div></section>
@@ -758,9 +758,10 @@ $('#remBtn').onclick=()=>{const {on,at}=remPrefs();$('#remOn').checked=on;$('#re
 const GUIDE_VIDEO='';// YouTube link for the how-to video goes here
 {const m=$('#acctMenu'),btn=$('#acctBtn');const close=()=>{m.hidden=true;btn.setAttribute('aria-expanded','false')};
  btn.onclick=e=>{e.stopPropagation();if(!m.hidden){close();return}const r=btn.getBoundingClientRect();m.style.top=(r.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';
-  $('#acctWho').textContent=window.__acctEmail?'Signed in as '+window.__acctEmail:'Ganttalk';$('#acctOut').hidden=$('#signout').hidden;m.hidden=false;btn.setAttribute('aria-expanded','true');$('#acctGuide').focus()};
+  $('#acctWho').textContent=window.__acctEmail?'Signed in as '+window.__acctEmail:'Ganttalk';$('#acctOut').hidden=$('#signout').hidden;$('#acctCrew').hidden=$('#crewBtn').hidden||viewOnly;m.hidden=false;btn.setAttribute('aria-expanded','true');$('#acctGuide').focus()};
  document.addEventListener('click',e=>{if(!m.hidden&&!m.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  $('#acctOut').onclick=()=>{close();$('#signout').click()};
+ $('#acctCrew').onclick=()=>{close();$('#crewBtn').click()};
  $('#acctGuide').onclick=()=>{close();const a=$('#guideVid');if(GUIDE_VIDEO){a.href=GUIDE_VIDEO;a.hidden=false;$('#guideVidNote').textContent='A 2½-minute tour of everything below.'}else{a.hidden=true;$('#guideVidNote').textContent='The how-to video is coming soon.'}$('#guideDlg').showModal();$('#guideDlg').scrollTop=0};
  $('#guideClose').onclick=()=>$('#guideDlg').close();}
 $('#rdlg').addEventListener('close',()=>{if($('#rdlg').returnValue!=='save')return;const to=$('#remTo').value.trim().toLowerCase();state.prefs={...(state.prefs||{}),remind:$('#remOn').checked,remindAt:$('#remAt').value||'08:00',remindEmail:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)?to:(window.__acctEmail||'')};remLast='';commit()});
