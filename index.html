@@ -148,6 +148,10 @@ input.hearing{outline:3px solid #e5352b;outline-offset:2px}
 .aarch{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.15);color:#fff;font:600 12px Figtree,sans-serif;border-radius:99px;padding:2px 9px;cursor:pointer;white-space:nowrap}
 .aarch:hover{background:rgba(255,255,255,.3)}
 .ahead .cnt{margin-left:auto;font-size:12px;font-weight:600;background:rgba(255,255,255,.25);border-radius:99px;padding:2px 9px;white-space:nowrap}
+.ahead{display:flex!important;align-items:center;gap:10px}.aleft{flex:1;min-width:0}.aleft .abot .cnt{white-space:normal;line-height:1.25;background:none;padding:0;font-weight:600}
+/* counts on the right of each project: bigger and bold when there is something in them */
+.acnt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right;font-size:12px;font-weight:600;line-height:1.15;color:rgba(255,255,255,.85);white-space:nowrap}
+.acnt b{font-weight:600}.acnt .hot{color:#fff}.acnt .hot b{font-size:16px;font-weight:900;margin-right:1px}
 .abody{display:none;padding:10px;background:color-mix(in srgb,var(--c) 7%,var(--panel))}
 .area.open .abody{display:block}
 .none{font-size:13px;color:var(--mute);margin:2px 4px 8px}
@@ -547,7 +551,7 @@ function renderList(){
  L.innerHTML=live.map(a=>{
   const all=state.tasks.filter(t=>t.area===a.id&&!t.status),todo=all.filter(t=>!t.start);
   return `<div class="area ${open[a.id]!==false?'open':''} ${a.inbox?'inbox':''}" style="--c:${col(a.color)}" data-a="${esc(a.id)}">
-   <div class="ahead"><div class="atop"><span class="chev">▶</span><span>${esc(a.name)}</span></div><div class="abot"><span class="cnt">${todo.length} to plan · ${all.length-todo.length} on chart</span>${a.inbox?'<span class="cnt">Drag each one into its project</span>':'<button class="aarch" type="button" title="Archive this whole project">Archive</button>'}</div></div>
+   <div class="ahead"><div class="aleft"><div class="atop"><span class="chev">▶</span><span>${esc(a.name)}</span></div><div class="abot">${a.inbox?'<span class="cnt">Drag each one into its project</span>':'<button class="aarch" type="button" title="Archive this whole project">Archive</button>'}</div></div><div class="acnt"><span class="${todo.length?'hot':''}"><b>${todo.length}</b> to plan</span><span class="${all.length-todo.length?'hot':''}"><b>${all.length-todo.length}</b> on chart</span></div></div>
    <div class="abody">${todo.length?'':'<p class="none">Nothing waiting here. Drag a bar back onto this colour to un-plan it.</p>'}${todo.map(t=>`<div class="chip" data-t="${esc(t.id)}"><span class="grip"></span><span class="nm">${esc(t.name)}</span><button class="x" title="Archive task" aria-label="Archive task">×</button>
      <span class="ctl"><span class="days"><input class="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" value="${Number(t.days)||1}" aria-label="Days of work"><span>days</span></span><button class="wk ${t.weekends?'on':''}" type="button">${t.weekends?'Works weekends':'Weekends off'}</button></span></div>`).join('')}
     <form class="add"><input readonly class="opencmp" placeholder="Add a task…" aria-label="New task in ${esc(a.name)}"><button class="btn">Add</button></form></div></div>`}).join('');
