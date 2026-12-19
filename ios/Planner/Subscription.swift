@@ -85,6 +85,7 @@ final class Subscription: ObservableObject {
 struct SubscribeScreen: View {
     @ObservedObject var sub: Subscription
     let uid: String
+    let openShared: (() -> Void)?     // nil: nobody shares a plan with them
     let signOut: () -> Void
     let deleteAccount: () -> Void
     private let blue = Color(red: 0.10, green: 0.45, blue: 0.91)
@@ -118,6 +119,9 @@ struct SubscribeScreen: View {
                 if let m = sub.message { Text(m).font(.subheadline).foregroundStyle(.red).multilineTextAlignment(.center) }
                 if sub.products.isEmpty, sub.message != nil { Button("Try again") { sub.message = nil; Task { await sub.load() } }.buttonStyle(.bordered) }
                 if sub.busy { ProgressView() }
+                if let openShared {
+                    Button("Open the plan shared with me (free)", action: openShared).font(.headline).buttonStyle(.bordered)
+                }
                 Button("Restore purchases") { Task { await sub.restore() } }.disabled(sub.busy)
                 Text("Payment is charged to your Apple ID. The subscription renews by itself unless you cancel at least 24 hours before the end of the period (or of the free week). Cancel any time in Settings › Apple ID › Subscriptions.")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)

@@ -25,6 +25,7 @@ struct PlannerScreen: View {
             WebView(model: model)
             if model.mustPay, sub.active == false {
                 SubscribeScreen(sub: sub, uid: model.uid,
+                                openShared: model.hasShared ? { model.press("crewPlanBtn") } : nil,
                                 signOut: { model.press("acctOut") },
                                 deleteAccount: { model.deleting = true; model.press("delBtn") })
             }
@@ -49,9 +50,10 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
     // who is signed in, as the planner page says (tellApp): only "owner" is asked to subscribe
     @Published private(set) var uid = ""
     @Published private var role = "none"
+    @Published private(set) var hasShared = false   // someone shares a plan with them: that stays free to open
     @Published var deleting = false     // the page's own "Delete my account" window is open: the subscription screen steps aside
     var mustPay: Bool { role == "owner" && !uid.isEmpty && !deleting }
-    func signedIn(_ uid: String, _ role: String) { self.uid = uid; self.role = role; deleting = false }
+    func signedIn(_ uid: String, _ role: String, _ shared: Bool) { self.uid = uid; self.role = role; hasShared = shared; deleting = false }
     func press(_ id: String) { webView.evaluateJavaScript("document.getElementById('" + id + "')?.click()") }
     let webView: WKWebView
     private let dictation: Dictation
@@ -78,7 +80,7 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
         super.init()
         dictation.webView = webView
         printer.webView = webView
-        ac.onChange = { [weak self] uid, role in self?.signedIn(uid, role) }
+        ac.onChange = { [weak self] uid, role, shared in self?.signedIn(uid, role, shared) }
         aw.onDim = { [weak self] d in self?.dark = d }
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = false
@@ -322,12 +324,12 @@ final class Awake: NSObject, WKScriptMessageHandler {
     }
 }
 
-// Who is signed in: the page sends {"uid": "...", "role": "none" | "free" | "owner"} whenever that changes.
+// Who is signed in: the page sends {"uid": "...", "role": "none" | "free" | "owner", "crew": "yes" | "no"} whenever that changes.
 final class AccountNews: NSObject, WKScriptMessageHandler {
-    var onChange: ((String, String) -> Void)?
+    var onChange: ((String, String, Bool) -> Void)?
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard fromPlanner(message), let text = message.body as? String, let data = text.data(using: .utf8),
               let j = try? JSONDecoder().decode([String: String].self, from: data) else { return }
-        onChange?(j["uid"] ?? "", j["role"] ?? "none")
+        onChange?(j["uid"] ?? "", j["role"] ?? "none", j["crew"] == "yes")
     }
 }
