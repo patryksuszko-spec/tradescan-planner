@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://www.google.com https://www.recaptcha.net https://apis.google.com https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/; script-src-attr 'none'; connect-src 'self' blob: data: https://*.googleapis.com https://www.google.com https://www.recaptcha.net https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; img-src 'self' data: blob: https://www.gstatic.com https://www.google.com; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src 'self' https://tradescan-app.firebaseapp.com https://www.google.com https://www.recaptcha.net; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://www.google.com https://www.recaptcha.net https://apis.google.com https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/; script-src-attr 'none'; connect-src 'self' blob: data: https://*.googleapis.com https://blueprint-reader-580746252412.northamerica-northeast2.run.app https://www.google.com https://www.recaptcha.net https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; img-src 'self' data: blob: https://www.gstatic.com https://www.google.com; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src 'self' https://tradescan-app.firebaseapp.com https://www.google.com https://www.recaptcha.net; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <script>/* crew invite link (?mode=resetPassword&oobCode=…): keep the one-time code in memory and remove it from the address bar straight away */
 (()=>{try{const q=new URLSearchParams(location.search),c=q.get('oobCode');if(c&&q.get('mode')==='resetPassword'){window.__join={code:c};history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}})()</script>
@@ -426,11 +426,11 @@ body:has(#login:not([hidden])) #mic,body:has(#login:not([hidden])) #prBtn,body:h
  <label for="joinPw">Choose a password</label><input id="joinPw" type="password" autocomplete="new-password" minlength="10" required placeholder="10 or more, letters and numbers">
  <label for="joinPw2">Type it again</label><input id="joinPw2" type="password" autocomplete="new-password" minlength="10" required>
  <p id="joinErr"></p><button class="btn" id="joinBtn" disabled>Set password and sign in</button></form></div>
-<button type="button" id="delBtn" hidden></button>
+<button type="button" id="delBtn" hidden></button><button type="button" id="crewPlanBtn" hidden></button>
 <dialog id="delDlg"><form method="dialog" id="delForm"><h3 style="margin:0 0 8px;font-size:26px">Delete my account</h3>
  <p style="font-size:17px;line-height:1.45">This permanently deletes your Ganttalk account: your login, projects, tasks, notes, history, backups and crew invites. People on your crew lose access. <b>It can't be undone.</b></p>
  <label style="display:flex;align-items:flex-start;gap:10px;font-size:16px;line-height:1.35;margin:0 0 12px"><input type="checkbox" id="delKeep" style="width:22px;height:22px;flex:none;margin:0"><span>I also use <b>TradeScan3D</b> or <b>Walk the PDF</b> with this email. Delete only my Ganttalk data and keep my login.</span></label>
- <p class="hint" id="delNote" hidden style="margin:0 0 12px">Your login also holds TradeScan3D data, so it stays. To delete that too, email support@tradescan3d.com.</p>
+ <p class="hint" id="delNote" hidden style="margin:0 0 12px">This login also holds TradeScan3D or Walk the PDF data, so it stays. To delete that too, email support@tradescan3d.com.</p>
  <label for="delPw">Type your password to confirm</label><input id="delPw" type="password" autocomplete="current-password">
  <p id="delErr" class="lerr"></p>
  <div class="drow"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn" type="button" id="delGo" style="background:linear-gradient(180deg,#ff6b5e,#e5352b);box-shadow:0 2px 0 #a3241c">Delete my account</button></div></form></dialog>
@@ -1368,8 +1368,8 @@ const {getAuth,initializeAuth,inMemoryPersistence,onAuthStateChanged,signInWithE
 const {getDoc,getDocFromServer,getDocsFromServer,limit,initializeFirestore,memoryLocalCache,doc,onSnapshot,setDoc,deleteDoc,collection,query,where,getDocs,runTransaction}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js');
 const CFG={apiKey:"AIzaSyDabZuRCluKku2JUe5OQqcfmoxH1gcQTWo",authDomain:"tradescan-app.firebaseapp.com",projectId:"tradescan-app",storageBucket:"tradescan-app.firebasestorage.app",messagingSenderId:"580746252412",appId:"1:580746252412:web:ac30b13ec63156c42779f9"},APPCHECK_KEY='6LfqrDouAAAAAAApvWSLSim3qg7NhGImdKJ99kBO';
 const app=initializeApp(CFG);
-const {initializeAppCheck,ReCaptchaEnterpriseProvider}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js');
-initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6LfqrDouAAAAAAApvWSLSim3qg7NhGImdKJ99kBO'),isTokenAutoRefreshEnabled:true});
+const {initializeAppCheck,getToken:getAppPass,ReCaptchaEnterpriseProvider}=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js');
+const appPass=initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider('6LfqrDouAAAAAAApvWSLSim3qg7NhGImdKJ99kBO'),isTokenAutoRefreshEnabled:true});
 const auth=getAuth(app);await setPersistence(auth,browserLocalPersistence);
 // No saved-on-device copy of the database: an old copy (and old unsent saves) on a phone could come back
 // after an update and replace the newer list. The plan always loads fresh from the server.
@@ -1402,7 +1402,7 @@ function showInvite(){$('#invite')?.remove();const l=invites[0];if(!l||!me)retur
  y.onclick=()=>{crewOk[okKey(l)]=1;try{localStorage.setItem('tsCrewOk',JSON.stringify(crewOk))}catch(_){}invites.shift();links.push(l);fillPlanSel();const v='l'+(links.length-1);$('#planSel').value=v;try{localStorage.setItem('tsPlan',v)}catch(_){}openShared(l);showInvite()};
  n.onclick=()=>{invites.shift();showInvite();tellApp();if(!invites.length&&!viewOnly&&!docRefHasPlan)$('#imp').hidden=false};
  b.append(p,y,n);$('#list').before(b)}
-let docRefHasPlan=true;
+let docRefHasPlan=true,ownPlan=false;   // ownPlan: this login is known to have a plan of its own
 function freshState(){
  // a save still running belongs to the plan being left: its answer must not touch the next one
  if(saving&&again&&docRef?.tx&&base){const m=plain(state),b=base;docRef.tx(S=>mergeState(S||b,b,m)).catch(()=>{})}
@@ -1414,7 +1414,7 @@ function openMine(){viewOnly=false;tellApp();document.body.classList.remove('vie
   tx:fn=>runTransaction(fdb,async t=>{const cur=await t.get(ref);const m=fn(cur.exists()?plain(cur.data()):null);t.set(ref,m);return m})};
  planUnsubs.push(onSnapshot(ref,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache)clearTimeout(timer);
   if(!s.exists()){if(!s.metadata.fromCache){clearTimeout(timer);if(links.length){openShared(links[0]);return}status('No tasks yet');docRefHasPlan=false;if(!invites.length&&state.rev<0){state={areas:[{id:uid(),name:'My first project',color:'#1a73e8'}],tasks:[],rev:1,prefs:{},crewEmails:[]};render();save()}}return}
-  docRefHasPlan=true;
+  docRefHasPlan=true;if(!ownPlan){ownPlan=true;tellApp()}
   $('#imp').hidden=true;
   const d=s.data();
   if(s.metadata.hasPendingWrites)return;
@@ -1438,11 +1438,15 @@ function openShared(l){viewOnly=true;tellApp();document.body.classList.add('view
  viewRef=ref;
 }
 let viewRef=null;
+// the subscription screen's "Open the plan shared with me" presses this
+$('#crewPlanBtn').onclick=()=>{if($('#invYes'))$('#invYes').click();else if(links.length){$('#planSel').value='l0';try{localStorage.setItem('tsPlan','l0')}catch(_){}openShared(links[0])}};
 // `boss`: the owner of Ganttalk itself (listed in /admins). His invites and daily email go out from his own Gmail script, which
 // only ever serves his account; everybody else's invites are sent by Firebase, and their daily reminder is on their phone.
-// tells the iPhone/iPad app who is signed in, so it asks only plan owners to subscribe (never crew, or someone with an invite waiting)
+// tells the iPhone/iPad app who is signed in, so it asks only plan owners to subscribe. Crew looking at a shared plan are free, and so is
+// someone with an invite waiting who has no plan of their own yet. An unanswered invite never makes a plan of your own free.
+// `crew`: there is a shared plan to open, so the subscription screen can offer it.
 function tellApp(){const b=window.webkit?.messageHandlers?.account;if(!b)return;
- try{b.postMessage(JSON.stringify({uid:me&&me.emailVerified?me.uid:'',role:!me||!me.emailVerified?'none':boss||viewOnly||invites.length?'free':'owner'}))}catch(_){}}
+ try{b.postMessage(JSON.stringify({uid:me&&me.emailVerified?me.uid:'',role:!me||!me.emailVerified?'none':boss||viewOnly||(invites.length&&!ownPlan)?'free':'owner',crew:invites.length||links.length?'yes':'no'}))}catch(_){}}
 function paintBoss(){$('#remBtn').textContent=boss?'🔔 Daily email':'🔔 Daily reminder';$('#remTitle').textContent=boss?'Daily email':'Daily reminder';
  $('#remWhat').textContent=boss?'Once a day, at the time you pick, you get an email listing everything on the chart for that day, including tasks that rolled over.':'Once a day, at the time you pick, the Ganttalk app on your iPhone or iPad shows what is on the chart for that day.';
  $('#remOnTxt').textContent=boss?' Email me every day':' Remind me every day';$('#remMail').hidden=!boss}
@@ -1535,6 +1539,11 @@ $('#suVerOut').onclick=()=>signOut(auth);
 const inTime=(p,ms=20000)=>new Promise((ok,no)=>{const t=setTimeout(()=>no({code:'no answer'}),ms);p.then(v=>{clearTimeout(t);ok(v)},e=>{clearTimeout(t);no(e)})});
 // the same login opens TradeScan3D: an account card or home screen there means it must stay
 async function usesTradeScan(uid){const got=await inTime(Promise.all([getDocFromServer(doc(fdb,'accounts',uid)),getDocFromServer(doc(fdb,'accounts',uid,'settings','home'))]));return got.some(d=>d.exists())}
+// Walk the PDF (and TradeScan3D's blueprints) keep theirs with the blueprint reader: it is asked too. No clear answer counts as an error.
+async function keepsBlueprints(u){const [t,p]=await inTime(Promise.all([u.getIdToken(),getAppPass(appPass)]));
+ const r=await inTime(fetch('https://blueprint-reader-580746252412.northamerica-northeast2.run.app/account/uses',{headers:{Authorization:'Bearer '+t,'X-Firebase-AppCheck':p.token},cache:'no-store',credentials:'omit'}),60000);
+ const j=r.ok?await inTime(r.json()):null;if(typeof j?.uses!=='boolean')throw {code:'no answer'};return j.uses}
+const loginNeeded=async u=>(await usesTradeScan(u.uid))||keepsBlueprints(u);
 async function wipe(q){for(;;){const s=await inTime(getDocsFromServer(query(q,limit(20))));if(!s.docs.length)return;await inTime(Promise.all(s.docs.map(d=>deleteDoc(d.ref))))}}
 async function wipePlan(uid){const plan=doc(fdb,'accounts',uid,'planner','main');
  await wipe(query(collection(fdb,'crewLinks'),where('owner','==',uid)));
@@ -1548,21 +1557,24 @@ $('#delKeep').onchange=delReset;
 $('#delDlg').addEventListener('close',()=>tellApp());
 $('#delDlg').addEventListener('cancel',e=>{if($('#delGo').disabled)e.preventDefault()});
 $('#delBtn').onclick=()=>{const u=auth.currentUser;if(!u)return;$('#delPw').value='';$('#delErr').textContent='';$('#delKeep').checked=false;keepIt(false);delReset();$('#delDlg').showModal();
- usesTradeScan(u.uid).then(y=>{if(y&&!$('#delGo').disabled&&auth.currentUser===u){keepIt(true);delReset()}}).catch(()=>{})};
+ loginNeeded(u).then(y=>{if(y&&!$('#delGo').disabled&&auth.currentUser===u){keepIt(true);delReset()}}).catch(()=>{})};
 $('#delGo').onclick=async()=>{const er=$('#delErr'),b=$('#delGo'),u=auth.currentUser;er.textContent='';if(!u)return;
  if(!$('#delPw').value){er.textContent='Type your password first.';return}
  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete forever';setTimeout(()=>{if(b.dataset.sure&&!b.disabled)delReset()},5000);return}
  b.disabled=true;b.textContent='Deleting…';let begun=false;
  try{await inTime(reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,$('#delPw').value)));
   if((await inTime(getDocFromServer(doc(fdb,'admins',u.uid)))).exists()){er.textContent='This is the main TradeScan3D owner account. It can\'t be deleted from the app.';delReset();return}
-  if(await usesTradeScan(u.uid))keepIt(true);
+  // the login only ever goes when both have said nothing else needs it
+  if(!$('#delKeep').checked){let need;try{need=await loginNeeded(u)}catch(_){
+    er.textContent='Could not check if this login is also used for Walk the PDF or TradeScan3D, so nothing was deleted. Try again in a minute, or tick the box above to delete only your Ganttalk data.';delReset();return}
+   if(need)keepIt(true)}
   const keep=$('#delKeep').checked;
   for(let i=0;i<60&&saving;i++)await new Promise(r=>setTimeout(r,250));   // a save still on its way would put the plan back
   begun=true;stopPlan();docRef=null;gen++;saving=false;again=false;clearTimeout(save.retry);
   await wipePlan(u.uid);
   try{localStorage.removeItem('tsUnsaved:'+u.uid);localStorage.removeItem('tsBiz')}catch(_){}
   if(keep)await signOut(auth);else await inTime(deleteUser(u));
-  $('#delDlg').close();showCard('loginForm');$('#loginErr').textContent=keep?'Your Ganttalk data was deleted. Your login still works for TradeScan3D.':'Your account and everything in it were deleted.'}
+  $('#delDlg').close();showCard('loginForm');$('#loginErr').textContent=keep?'Your Ganttalk data was deleted. Your login still works for TradeScan3D and Walk the PDF.':'Your account and everything in it were deleted.'}
  catch(x){const c=x.code||'error';er.textContent=c==='auth/invalid-credential'||c==='auth/wrong-password'?'Wrong password.':c==='auth/too-many-requests'?'Too many tries. Wait a few minutes.'
    :begun?'It was not finished ('+c+'). Your login still works. Check your internet connection and press delete again.':'Could not delete ('+c+'). Nothing was removed.';
   delReset();if(begun&&auth.currentUser===u)startUser(u)}};
@@ -1577,7 +1589,7 @@ if(window.__join){const J=$('#joinCard');J.hidden=false;try{hideLaunch()}catch(_
   catch(x){if(/expired|invalid-action/.test(x.code||''))bad();else{er.textContent=/weak-password|password-does-not-meet/.test(x.code||'')?PW_RULE:'Something went wrong ('+(x.code||'error')+'). Try again.';$('#joinBtn').disabled=false}$('#joinBtn').textContent='Set password and sign in'}})}
 onAuthStateChanged(auth,async user=>{
  if(invUnsub){invUnsub();invUnsub=null;invites2={}}
- stopPlan();me=user;window.__acctEmail=user?.email||'';links=[];invites=[];$('#invite')?.remove();docRefHasPlan=true;
+ stopPlan();me=user;window.__acctEmail=user?.email||'';links=[];invites=[];$('#invite')?.remove();docRefHasPlan=true;ownPlan=false;
  $('#login').hidden=!!user;if(!user&&inApp)hideLaunch();$('#signout').hidden=!user;$('#crewBtn').hidden=true;$('#planSel').hidden=true;
  if(!user){boss=false;tellApp();clearTimeout(timer);status('Signed out');docRef=null;viewRef=null;clearTimeout(save.retry);viewOnly=false;document.body.classList.remove('viewonly');banner('');freshState();render();if(!signingUp&&$('#suVerify').hidden===false)showCard('loginForm');return} // nothing of the plan stays on screen after signing out
  // a new owner must confirm their email before the plan opens (saving needs a confirmed address)
