@@ -15,6 +15,9 @@ final class Subscription: ObservableObject {
     @Published private(set) var active: Bool?        // nil: not looked up yet, so nobody is stopped by mistake
     @Published private(set) var freeWeek = false     // Apple gives the free week once per Apple ID
     @Published private(set) var busy = false
+    // Apple's signed record of each subscription this Apple ID has now. The planner page sends them to the blueprint reader,
+    // which checks Apple's signature, so the same subscription opens Ganttalk in a web browser too.
+    @Published private(set) var proofs: [String] = []
     @Published var message: String?
     private var updates: Task<Void, Never>?
 
@@ -33,11 +36,14 @@ final class Subscription: ObservableObject {
     /// Looks up what this Apple ID has paid for. Apple keeps this on the phone, so it works with no signal too.
     func refresh() async {
         var on = false
+        var signed: [String] = []
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, t.revocationDate == nil, [Self.monthly, Self.yearly].contains(t.productID) else { continue }
             on = true
+            signed.append(result.jwsRepresentation)
         }
         active = on
+        if signed != proofs { proofs = signed }
     }
 
     func load() async {

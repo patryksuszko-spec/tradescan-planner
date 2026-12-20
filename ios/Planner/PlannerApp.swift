@@ -41,6 +41,9 @@ struct PlannerScreen: View {
             }
         }
         .onChange(of: phase) { _, p in if p == .active { Task { await sub.refresh() } } }   // a subscription that ended meanwhile
+        // hands each purchase to the planner page once someone is signed in, so the web page knows they pay
+        .onChange(of: sub.proofs) { _, p in model.handOver(p) }
+        .onChange(of: model.uid) { _, _ in model.handOver(sub.proofs) }
     }
 }
 
@@ -55,6 +58,18 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
     var mustPay: Bool { role == "owner" && !uid.isEmpty && !deleting }
     func signedIn(_ uid: String, _ role: String, _ shared: Bool) { self.uid = uid; self.role = role; hasShared = shared; deleting = false }
     func press(_ id: String) { webView.evaluateJavaScript("document.getElementById('" + id + "')?.click()") }
+    private var handedOver = Set<String>()   // account + record, so each is sent once per account
+    func handOver(_ proofs: [String]) {
+        guard !uid.isEmpty else { return }
+        for p in proofs where !handedOver.contains(uid + p) {
+            // Apple's record is letters, digits, "-", "_" and "." only; JSON quoting keeps it a plain string in any case
+            guard let q = try? JSONEncoder().encode([p]), let arg = String(data: q, encoding: .utf8) else { continue }
+            let key = uid + p
+            webView.evaluateJavaScript("window.ganttalkPurchase ? (window.ganttalkPurchase(" + arg + "[0]), true) : false") { [weak self] got, _ in
+                if got as? Bool == true { self?.handedOver.insert(key) }   // the page was ready; it sends it to the reader itself
+            }
+        }
+    }
     let webView: WKWebView
     private let dictation: Dictation
     private let reminders: DailyReminders
