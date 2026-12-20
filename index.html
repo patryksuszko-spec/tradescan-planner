@@ -5,7 +5,8 @@
 (()=>{try{const q=new URLSearchParams(location.search),c=q.get('oobCode');if(c&&q.get('mode')==='resetPassword'){window.__join={code:c};history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}})()</script>
 <script type="importmap">{"imports":{},"integrity":{"https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/dist/transformers.min.js":"sha384-1ADlDqSOVQN+xbi6802sdzjukvR/CFMYsTmIFcJaOFxvgS2m9qTq+czAgXaIbnKc"}}</script>
 <script>/* in the iPhone/iPad app, hide the planner from the first moment until "Enter planner" is pressed */try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.dictate)document.documentElement.className+=" applaunch"}catch(e){}</script>
-<style>html.applaunch body>*:not(#launch):not(#login){visibility:hidden!important}html.applaunch body{background:#f6f7f9}@media(prefers-color-scheme:dark){html.applaunch body{background:#0f1115}}</style>
+<style>html.applaunch body>*:not(#launch):not(#login){visibility:hidden!important}html.applaunch body{background:#f6f7f9}@media(prefers-color-scheme:dark){html.applaunch body{background:#0f1115}}#tlin{overflow:clip}
+</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>/* iPhone: show the planner at a slightly smaller scale so more fits; iPad and computer unchanged */
 (()=>{try{const m=document.querySelector('meta[name=viewport]'),ph=Math.min(screen.width,screen.height)<600&&matchMedia('(pointer:coarse)').matches;
@@ -472,7 +473,7 @@ body:has(#login:not([hidden])) #mic,body:has(#login:not([hidden])) #prBtn,body:h
 
 <script type="module">
 {
-const DAYW=44, ROWH=46, NDAYS=98, COLORS=['#1a73e8','#7b4fe0','#e5352b','#0f9d58','#f29900','#00897b','#d81b60'];
+const DAYW=44, ROWH=46, NDAYS=98;let VDAYS=98;const COLORS=['#1a73e8','#7b4fe0','#e5352b','#0f9d58','#f29900','#00897b','#d81b60'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // a project colour from a saved or shared plan: only a plain colour value may go into a style
@@ -674,7 +675,8 @@ function rollOver(){const ti=dIdx(iso(today));let ch=false;
  // a bar you stretched yourself past today is scheduled, not late
  for(const t of state.tasks){if(t.planned==null||!t.start||t.status)continue;const [,e]=span(t);let tg=ti;if(!t.weekends)while(isWE(tg))tg++;if(e>tg){delete t.planned;ch=true}}
  if(ch)commit()}
-function render(){renderList();renderTL();renderBottom();syncReminders();requestAnimationFrame(()=>{placeV();placeScrub();frameSize()})}
+function fitTL(){const tl=$('#tlin');if(!tl)return;const L=tl.getBoundingClientRect().left;let r=0;tl.querySelectorAll('#rows .bar,#rows .blab,#rows .due').forEach(el=>{r=Math.max(r,el.getBoundingClientRect().right-L)});const ti=dIdx(iso(today));const w=Math.min(NDAYS*DAYW,Math.max(tlEl.clientWidth,(ti+8)*DAYW,Math.ceil((r+24)/DAYW)*DAYW));tl.style.width=w+'px';VDAYS=w/DAYW;if(tlEl.scrollLeft>tlEl.scrollWidth-tlEl.clientWidth)tlEl.scrollLeft=Math.max(0,tlEl.scrollWidth-tlEl.clientWidth)}
+function render(){renderList();renderTL();renderBottom();syncReminders();requestAnimationFrame(()=>{fitTL();placeV();placeScrub();frameSize()})}
 // the pills and search stay fixed at the bottom; an open list floats above them and scrolls inside itself
 function pinHist(){const T=$('.tabs'),S=$('#sheet');T.classList.toggle('open',!!tab);S.classList.toggle('fixed',!!tab);S.style.height='';S.scrollTop=0;frameSize()}
 function frameSize(){const h=document.querySelector('.wrap>header'),t=$('.tabs'),r=document.documentElement.style;if(h)r.setProperty('--hh',Math.round(h.getBoundingClientRect().height)+'px');if(t)r.setProperty('--bh',Math.round(t.getBoundingClientRect().height)+'px');listSlider();try{placeMic()}catch(_){}}
@@ -770,10 +772,10 @@ const tlEl=$('#tl'),trackEl=$('#scrubTrack'),thumbEl=$('#scrubThumb');
 function scrubGeo(){const tw=trackEl.clientWidth,max=Math.max(0,tlEl.scrollWidth-tlEl.clientWidth);return {tw,max,th:Math.min(tw,thumbEl.offsetWidth||118)}}
 function placeScrub(){const {tw,max,th}=scrubGeo();if(!tw)return;$('#scrubDate').textContent=addD(day0,Math.floor((tlEl.scrollLeft+tlEl.clientWidth/2)/DAYW)).toLocaleDateString(undefined,{month:'short',day:'numeric'});
  thumbEl.style.left=(max?(tw-th)*tlEl.scrollLeft/max:0)+'px';
- const ti=dIdx(iso(today));$('#scrubToday').style.left=(tw*(ti+.5)/NDAYS)+'px';
- const M=$('#scrubMonths');let h='';for(let i=0;i<NDAYS;i++){const d=addD(day0,i);if(d.getDate()===1||i===0&&d.getDate()<20)h+=`<span style="left:${tw*(i+.5)/NDAYS}px">${d.toLocaleDateString(undefined,{month:'short'})}</span>`}
+ const ti=dIdx(iso(today));$('#scrubToday').style.left=(tw*(ti+.5)/VDAYS)+'px';
+ const M=$('#scrubMonths');let h='';for(let i=0;i<VDAYS;i++){const d=addD(day0,i);if(d.getDate()===1||i===0&&d.getDate()<20)h+=`<span style="left:${tw*(i+.5)/VDAYS}px">${d.toLocaleDateString(undefined,{month:'short'})}</span>`}
  if(M.dataset.h!==h+tw){M.innerHTML=h;M.dataset.h=h+tw}}
-tlEl.addEventListener('scroll',placeScrub,{passive:true});window.addEventListener('resize',placeScrub);
+tlEl.addEventListener('scroll',placeScrub,{passive:true});window.addEventListener('resize',()=>{fitTL();placeScrub()});
 let sc=null;
 
 // ---- side slider: shows when the chart has more rows than fit; slide it to move up and down
