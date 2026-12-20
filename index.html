@@ -12,7 +12,8 @@
 (()=>{try{const m=document.querySelector('meta[name=viewport]'),ph=Math.min(screen.width,screen.height)<600&&matchMedia('(pointer:coarse)').matches;
 if(ph){const k=0.8;m.setAttribute('content','width=device-width,initial-scale='+k+',minimum-scale='+k+',maximum-scale='+k+',viewport-fit=cover');document.documentElement.classList.add('phone')}}catch(e){}})()</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1a8cff">
-<style>html,body{margin:0}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}</style>
+<style>html,body{margin:0}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}@media(max-height:500px) and (orientation:landscape){#prBtn{left:auto!important;right:calc(18px + env(safe-area-inset-right))!important;bottom:calc(env(safe-area-inset-bottom) + 10px)!important;height:46px!important;min-width:46px;padding:0 16px!important;font-size:14px!important;box-shadow:0 3px 0 #0f4fa8,0 6px 14px rgba(26,115,232,.35)!important}#prBtn svg{width:22px;height:22px}}
+</style>
 </head><body>
 <title>Ganttalk</title>
 
