@@ -12,7 +12,7 @@
 (()=>{try{const m=document.querySelector('meta[name=viewport]'),ph=Math.min(screen.width,screen.height)<600&&matchMedia('(pointer:coarse)').matches;
 if(ph){const k=0.8;m.setAttribute('content','width=device-width,initial-scale='+k+',minimum-scale='+k+',maximum-scale='+k+',viewport-fit=cover');document.documentElement.classList.add('phone')}}catch(e){}})()</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1a8cff">
-<style>html,body{margin:0}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}@media(max-height:500px) and (orientation:landscape){#prBtn{left:auto!important;right:calc(18px + env(safe-area-inset-right))!important;bottom:calc(env(safe-area-inset-bottom) + 10px)!important;height:46px!important;min-width:46px;padding:0 16px!important;font-size:14px!important;box-shadow:0 3px 0 #0f4fa8,0 6px 14px rgba(26,115,232,.35)!important}#prBtn svg{width:22px;height:22px}}
+<style>html,body{margin:0}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}@media(max-height:500px) and (orientation:landscape){#prBtn{left:auto!important;right:calc(84px + env(safe-area-inset-right))!important;bottom:calc(env(safe-area-inset-bottom) + 10px)!important;height:46px!important;min-width:46px;padding:0 16px!important;font-size:14px!important;box-shadow:0 3px 0 #0f4fa8,0 6px 14px rgba(26,115,232,.35)!important}#prBtn svg{width:22px;height:22px}#mic{width:56px!important;height:56px!important}}
 </style>
 </head><body>
 <title>Ganttalk</title>
@@ -1228,7 +1228,8 @@ const quickBox=qpanel.querySelector('#quickBox');let quick=false;
 const toast=document.createElement('div');toast.id='toast';toast.hidden=true;document.body.appendChild(toast);
 let toastT=0;function say(m,ms=3500){toast.textContent=m;toast.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>toast.hidden=true,ms)}
 function placeMic(){const vv=window.visualViewport;if(!vv)return;const bar=doneBar.hidden?(cmp.hidden?(document.querySelector('.tabs')?.offsetHeight||0)-4:0):doneBar.offsetHeight;
- let top=vv.offsetTop+vv.height-bar-mic.offsetHeight-18;if(!cmp.hidden)top=Math.max(vv.offsetTop+10,cmp.getBoundingClientRect().top-mic.offsetHeight-12);mic.style.top=top+'px';mic.style.left=(vv.offsetLeft+vv.width-mic.offsetWidth-18)+'px';
+ let top=vv.offsetTop+vv.height-bar-mic.offsetHeight-18;if(!cmp.hidden)top=Math.max(vv.offsetTop+10,cmp.getBoundingClientRect().top-mic.offsetHeight-12);if(doneBar.hidden&&cmp.hidden&&matchMedia('(max-height:500px) and (orientation:landscape)').matches){const pr=document.getElementById('prBtn')?.getBoundingClientRect();top=pr&&pr.height?pr.top+pr.height/2-mic.offsetHeight/2:vv.offsetTop+vv.height-mic.offsetHeight-10}
+ mic.style.top=top+'px';mic.style.left=(vv.offsetLeft+vv.width-mic.offsetWidth-18)+'px';
  toast.style.top=(top-56)+'px';toast.style.left=(vv.offsetLeft+16)+'px';toast.style.width=(vv.width-32)+'px';
  {const pb=document.getElementById('prBtn'),as=document.getElementById('asheet');if(pb){pb.style.display=(!doneBar.hidden||!cmp.hidden||(as&&!as.hidden)||!$('#sheet').hidden)?'none':'';
   // sits just to the right of the Projects column when it's beside the chart; bottom-left corner on a phone
