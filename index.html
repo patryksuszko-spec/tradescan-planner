@@ -54,6 +54,10 @@ body.viewonly .wk, body.viewonly .days input{pointer-events:none}
 #joinCard h2{margin:0 0 6px;font:800 24px Figtree,sans-serif}#joinCard label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 #joinCard input{width:100%;box-sizing:border-box;font:16px Figtree,sans-serif;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #joinCard .btn{width:100%;margin-top:16px;font-size:17px;padding:14px}#joinErr{color:#e5352b;min-height:20px;margin:10px 0 0}
+#payWall{position:fixed;inset:0;z-index:2100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}#payWall[hidden]{display:none}
+#payWall .jc{width:min(440px,100%);background:var(--panel);border:3px solid #1a73e8;border-radius:20px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center}
+#payWall h2{margin:0 0 8px;font:800 26px Figtree,sans-serif}#payWall p{margin:0 0 12px;font-size:16px;line-height:1.45}#payWall .btn{width:100%;margin-top:12px;font-size:17px;padding:14px}
+#payWall .small{display:flex;gap:22px;justify-content:center;margin-top:18px}#payWall .small button{background:none;border:0;color:var(--accent);font:600 14px Figtree,sans-serif;cursor:pointer}#payWall .small #payDel{color:#e5352b}#payMsg{color:var(--mute);min-height:20px;font-size:14px}
 .viewbanner{background:#fff4d6;color:#5c4400;border-radius:12px;padding:8px 12px;font-weight:600;margin:0 0 10px}
 .chip,.bar,.blab{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tl{max-height:min(70vh,760px)}
@@ -427,6 +431,7 @@ body:has(#login:not([hidden])) #mic,body:has(#login:not([hidden])) #prBtn,body:h
  <label for="joinPw2">Type it again</label><input id="joinPw2" type="password" autocomplete="new-password" minlength="10" required>
  <p id="joinErr"></p><button class="btn" id="joinBtn" disabled>Set password and sign in</button></form></div>
 <button type="button" id="delBtn" hidden></button><button type="button" id="crewPlanBtn" hidden></button>
+<div id="payWall" hidden><div class="jc" role="dialog" aria-labelledby="payTitle"><h2 id="payTitle">Your free week is over</h2><p>To keep planning here, subscribe in the Ganttalk app on your iPhone or iPad: $4.99 a month or $39.99 a year. One subscription covers the app and this page.</p><p class="hint" style="margin:0 0 4px">Your plan is safe. Nothing is deleted.</p><button class="btn" type="button" id="payAgain">I subscribed. Check again</button><button class="btn ghost" type="button" id="payShared" hidden>Open the plan shared with me (free)</button><p id="payMsg"></p><div class="small"><button type="button" id="payOut">Sign out</button><button type="button" id="payDel">Delete my account</button></div></div></div>
 <dialog id="delDlg"><form method="dialog" id="delForm"><h3 style="margin:0 0 8px;font-size:26px">Delete my account</h3>
  <p style="font-size:17px;line-height:1.45">This permanently deletes your Ganttalk account: your login, projects, tasks, notes, history, backups and crew invites. People on your crew lose access. <b>It can't be undone.</b></p>
  <label style="display:flex;align-items:flex-start;gap:10px;font-size:16px;line-height:1.35;margin:0 0 12px"><input type="checkbox" id="delKeep" style="width:22px;height:22px;flex:none;margin:0"><span>I also use <b>TradeScan3D</b> or <b>Walk the PDF</b> with this email. Delete only my Ganttalk data and keep my login.</span></label>
@@ -1445,8 +1450,30 @@ $('#crewPlanBtn').onclick=()=>{if($('#invYes'))$('#invYes').click();else if(link
 // tells the iPhone/iPad app who is signed in, so it asks only plan owners to subscribe. Crew looking at a shared plan are free, and so is
 // someone with an invite waiting who has no plan of their own yet. An unanswered invite never makes a plan of your own free.
 // `crew`: there is a shared plan to open, so the subscription screen can offer it.
-function tellApp(){const b=window.webkit?.messageHandlers?.account;if(!b)return;
- try{b.postMessage(JSON.stringify({uid:me&&me.emailVerified?me.uid:'',role:!me||!me.emailVerified?'none':boss||viewOnly||(invites.length&&!ownPlan)?'free':'owner',crew:invites.length||links.length?'yes':'no'}))}catch(_){}}
+const roleNow=()=>!me||!me.emailVerified?'none':boss||viewOnly||(invites.length&&!ownPlan)?'free':'owner';
+function tellApp(){payGate();const b=window.webkit?.messageHandlers?.account;if(!b)return;
+ try{b.postMessage(JSON.stringify({uid:me&&me.emailVerified?me.uid:'',role:roleNow(),crew:invites.length||links.length?'yes':'no'}))}catch(_){}}
+// ---- the subscription on this page. The iPhone/iPad app sells it (Apple); whoever pays there can plan here too. The blueprint reader
+// checks Apple's signed purchases and says if this owner pays (and if the free week is over). Crew, shared plans and the owner of
+// Ganttalk stay free. No clear answer means nobody is stopped, and nothing about the plan is touched: the screen only covers it.
+// Inside the app, the app's own subscribe screen does this; the app hands each purchase over (ganttalkPurchase) so this page knows.
+const READER='https://blueprint-reader-580746252412.northamerica-northeast2.run.app';
+async function askReader(path,opt={}){const u=me;if(!u)return null;const [t,p]=await inTime(Promise.all([u.getIdToken(),getAppPass(appPass)]));
+ const r=await inTime(fetch(READER+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t,'X-Firebase-AppCheck':p.token},cache:'no-store',credentials:'omit'}),30000);
+ return r.ok?await inTime(r.json()):null}
+let payAsk=0;
+async function payGate(){const n=++payAsk,w=$('#payWall');if(!w)return;
+ if(window.webkit?.messageHandlers?.account||roleNow()!=='owner'){w.hidden=true;return}
+ let must=false;try{must=(await askReader('/ganttalk/status'))?.mustPay===true}catch(_){}
+ if(n!==payAsk)return;   // something changed while asking
+ w.hidden=!(must&&roleNow()==='owner');$('#payShared').hidden=!(invites.length||links.length)}
+window.ganttalkPurchase=async jws=>{if(typeof jws!=='string'||!me)return false;
+ try{return (await askReader('/ganttalk/purchase',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jws})}))?.paid===true}catch(_){return false}};
+$('#payAgain').onclick=async()=>{$('#payMsg').textContent='Checking…';await payGate();$('#payMsg').textContent=$('#payWall').hidden?'':'No subscription found yet. In the app, tap Restore purchases, then check again.'};
+$('#payShared').onclick=()=>$('#crewPlanBtn').click();
+$('#payOut').onclick=()=>$('#signout').click();
+$('#payDel').onclick=()=>$('#delBtn').click();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#payWall').hidden)payGate()});
 function paintBoss(){$('#remBtn').textContent=boss?'🔔 Daily email':'🔔 Daily reminder';$('#remTitle').textContent=boss?'Daily email':'Daily reminder';
  $('#remWhat').textContent=boss?'Once a day, at the time you pick, you get an email listing everything on the chart for that day, including tasks that rolled over.':'Once a day, at the time you pick, the Ganttalk app on your iPhone or iPad shows what is on the chart for that day.';
  $('#remOnTxt').textContent=boss?' Email me every day':' Remind me every day';$('#remMail').hidden=!boss}
