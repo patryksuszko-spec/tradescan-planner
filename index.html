@@ -1141,8 +1141,9 @@ launch.innerHTML=`<div class="lwrap"><div class="ltitle">Ganttalk</div><div clas
 <div id="lctl"><button type="button" id="lProj" aria-haspopup="dialog"><span>Projects</span><i>· Unassigned</i></button><div id="lbot"><button type="button" id="lAwake" aria-pressed="false"><span>☀︎</span><b>Keep awake</b></button><button type="button" id="lEnter">Enter Ganttalk ›</button></div></div><div id="lPick" hidden><div class="sh" role="dialog" aria-label="Choose where new tasks go"><h3>New tasks go to…</h3><div id="lPickList"></div></div></div><div id="lDim" hidden><span>Screen kept awake · tap to wake</span></div>`;
 document.body.appendChild(launch);
 const lText=launch.querySelector('#lText'),lRec=launch.querySelector('#lRec'),lHint=launch.querySelector('#lHint');let lOn=false;
-function showLaunch(){if(!inApp||viewOnly)return;try{paintProj()}catch(_){}stopTalk();lText.value='';grow(lText);launch.hidden=false;document.body.classList.add('launching');document.documentElement.classList.add('applaunch')}
-function hideLaunch(){setAwake(false);if(talking)stopTalk();launch.hidden=true;document.body.classList.remove('launching');document.documentElement.classList.remove('applaunch');if(dictBox===lText)dictBox=null}
+const orient=m=>{try{window.webkit?.messageHandlers?.orient?.postMessage(m)}catch(_){}};
+function showLaunch(){if(!inApp||viewOnly)return;orient('launch');try{paintProj()}catch(_){}stopTalk();lText.value='';grow(lText);launch.hidden=false;document.body.classList.add('launching');document.documentElement.classList.add('applaunch')}
+function hideLaunch(){orient('planner');setAwake(false);if(talking)stopTalk();launch.hidden=true;document.body.classList.remove('launching');document.documentElement.classList.remove('applaunch');if(dictBox===lText)dictBox=null}
 // shown straight away when the app opens; anything recorded before the plan has loaded waits here and is added once it has
 const recQ=[];if(inApp){launch.hidden=false;document.body.classList.add('launching')}
 function flushRecQ(){if(!recQ.length||!docRef)return;while(recQ.length){const n=recQ.pop();const a=(n.to&&state.areas.find(x=>x.id===n.to&&!x.archived&&!x.inbox))||inboxArea();open[a.id]=true;state.tasks.unshift({id:uid(),area:a.id,name:n.name,days:1,weekends:true,start:null,due:null,created:iso(today),createdAt:n.at})}commit();try{paintProj()}catch(_){}}
