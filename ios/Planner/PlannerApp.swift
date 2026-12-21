@@ -10,6 +10,7 @@ let plannerURL = URL(string: "https://patryksuszko-spec.github.io/tradescan-plan
 
 @main
 struct PlannerApp: App {
+    @UIApplicationDelegateAdaptor(OrientationDelegate.self) private var orientationDelegate  // iPhone: opening screen upright, planner sideways
     var body: some Scene {
         WindowGroup { PlannerScreen() }
     }
@@ -88,6 +89,7 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate {
         config.userContentController.add(aw, name: "awake")  // Keep awake button on the opening screen
         let ac = AccountNews()
         config.userContentController.add(ac, name: "account")  // who is signed in, for the subscription
+        config.userContentController.add(Orientation(), name: "orient")  // iPhone: upright for the big record button, sideways for the planner
         dictation = d
         reminders = r
         printer = pr
@@ -346,5 +348,34 @@ final class AccountNews: NSObject, WKScriptMessageHandler {
         guard fromPlanner(message), let text = message.body as? String, let data = text.data(using: .utf8),
               let j = try? JSONDecoder().decode([String: String].self, from: data) else { return }
         onChange?(j["uid"] ?? "", j["role"] ?? "none", j["crew"] == "yes")
+    }
+}
+
+// iPhone only: the opening screen with the big blue record button stands upright,
+// and the planner itself turns sideways. The page says "launch" or "planner". The iPad turns freely.
+final class OrientationDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        UIDevice.current.userInterfaceIdiom == .phone ? Orientation.mask : .all
+    }
+}
+
+final class Orientation: NSObject, WKScriptMessageHandler {
+    static var mask: UIInterfaceOrientationMask = .portrait
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard fromPlanner(message), UIDevice.current.userInterfaceIdiom == .phone else { return }
+        let m = message.body as? String ?? ""
+        guard m == "launch" || m == "planner" else { return }
+        Orientation.set(m == "launch" ? .portrait : .landscape)
+    }
+
+    @MainActor static func set(_ m: UIInterfaceOrientationMask) {
+        guard mask != m else { return }
+        mask = m
+        for scene in UIApplication.shared.connectedScenes {
+            guard let ws = scene as? UIWindowScene else { continue }
+            for w in ws.windows { w.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations() }
+            ws.requestGeometryUpdate(.iOS(interfaceOrientations: m)) { _ in }
+        }
     }
 }
