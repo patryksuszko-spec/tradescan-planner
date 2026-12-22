@@ -220,16 +220,16 @@ svg.links path.ln.sel{stroke:#e5352b;stroke-width:3}
 #depAsk{border:0;border-radius:18px;padding:18px;width:max-content!important;max-width:360px;width:calc(100% - 32px);box-shadow:0 20px 50px rgba(0,0,0,.3)}#depAsk::backdrop{background:rgba(0,0,0,.35)}
 #depAsk h3{margin:0 0 8px;font-size:18px}#depAsk p{margin:0 0 16px;font-size:15px;line-height:1.4}#depAsk .drow{display:flex;flex-wrap:nowrap;gap:10px;justify-content:center;margin:0}#depAsk .btn{font-size:16px;padding:12px 22px;white-space:nowrap}#depAsk{max-width:calc(100vw - 24px)}
 .unlk{position:absolute;z-index:4;transform:translate(-50%,-50%);border:0;border-radius:999px;background:#e5352b;color:#fff;font:700 12px/1 system-ui;padding:7px 11px;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
-/* notes on a task: dark panel, newest at the bottom, scrolls; who and when in grey, the note in white */
-.notes{background:#15191f;border-radius:14px;padding:10px;margin-top:12px;color:#fff}
-.notes h4{margin:0 0 8px;font-size:14px;color:#c9d1db;display:flex;justify-content:space-between}
+/* notes on a task: white panel with a border, newest at the bottom, scrolls; who and when in grey, the note in black */
+.notes{background:#fff;border:1.5px solid #d4dae2;border-radius:14px;padding:10px;margin-top:12px;color:#14181d}
+.notes h4{margin:0 0 8px;font-size:14px;color:#4a5562;display:flex;justify-content:space-between}
 .nlist{max-height:220px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding-right:2px}
-.nlist:empty::before{content:'No notes yet.';color:#8a94a1;font-size:13px}
-.note .meta{color:#8a94a1;font-size:12px;margin-bottom:3px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
-.note .txt{color:#fff;font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
-.note .meta button{border:0;background:#2a313b;color:#dbe2ea;border-radius:999px;padding:6px 12px;font:600 12px system-ui;cursor:pointer;min-height:30px}
-.note .meta button.red{background:#5a1f1f;color:#ffb4ad}
-.note textarea,.nadd textarea{width:100%;box-sizing:border-box;background:#232a33;color:#fff;border:1px solid #3a434f;border-radius:10px;padding:9px;font:15px/1.35 system-ui;resize:vertical;min-height:44px}
+.nlist:empty::before{content:'No notes yet.';color:#7a8594;font-size:13px}
+.note .meta{color:#6b7684;font-size:12px;margin-bottom:3px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.note .txt{color:#14181d;font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.note .meta button{border:0;background:#eef1f5;color:#2a313b;border-radius:999px;padding:6px 12px;font:600 12px system-ui;cursor:pointer;min-height:30px}
+.note .meta button.red{background:#fde4e2;color:#b3261e}
+.note textarea,.nadd textarea{width:100%;box-sizing:border-box;background:#fff;color:#14181d;border:1px solid #c9d1db;border-radius:10px;padding:9px;font:15px/1.35 system-ui;resize:vertical;min-height:44px}
 .nadd{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.nadd textarea{flex:1;min-width:0;width:auto}.nadd .btn{white-space:nowrap;flex:none}
 body.viewonly .nadd{display:none}
 #notesDlg{border:0;border-radius:18px;padding:16px;width:min(520px,calc(100vw - 24px));box-sizing:border-box}#notesDlg::backdrop{background:rgba(0,0,0,.35)}
