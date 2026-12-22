@@ -18,6 +18,7 @@ if(ph){const k=0.8;m.setAttribute('content','width=device-width,initial-scale='+
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1a8cff">
 <style>html,body{margin:0}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}@media(max-height:500px) and (orientation:landscape){#prBtn{left:auto!important;right:calc(84px + env(safe-area-inset-right))!important;bottom:calc(env(safe-area-inset-bottom) + 10px)!important;height:46px!important;min-width:46px;padding:0 16px!important;font-size:14px!important;box-shadow:0 3px 0 #0f4fa8,0 6px 14px rgba(26,115,232,.35)!important}#prBtn svg{width:22px;height:22px}#mic{width:56px!important;height:56px!important}}
 </style>
+<script>try{var t=localStorage.getItem('gt-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head><body>
 <title>Ganttalk</title>
 
@@ -220,19 +221,19 @@ svg.links path.ln.sel{stroke:#e5352b;stroke-width:3}
 #depAsk{border:0;border-radius:18px;padding:18px;width:max-content!important;max-width:360px;width:calc(100% - 32px);box-shadow:0 20px 50px rgba(0,0,0,.3)}#depAsk::backdrop{background:rgba(0,0,0,.35)}
 #depAsk h3{margin:0 0 8px;font-size:18px}#depAsk p{margin:0 0 16px;font-size:15px;line-height:1.4}#depAsk .drow{display:flex;flex-wrap:nowrap;gap:10px;justify-content:center;margin:0}#depAsk .btn{font-size:16px;padding:12px 22px;white-space:nowrap}#depAsk{max-width:calc(100vw - 24px)}
 .unlk{position:absolute;z-index:4;transform:translate(-50%,-50%);border:0;border-radius:999px;background:#e5352b;color:#fff;font:700 12px/1 system-ui;padding:7px 11px;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
-/* notes on a task: white panel with a border, newest at the bottom, scrolls; who and when in grey, the note in black */
-.notes{background:#fff;border:1.5px solid #d4dae2;border-radius:14px;padding:10px;margin-top:12px;color:#14181d}
-.notes h4{margin:0 0 8px;font-size:14px;color:#4a5562;display:flex;justify-content:space-between}
+/* notes on a task: the same colours as the page (white in light mode, dark in dark mode), with a border; who and when in grey */
+.notes{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:10px;margin-top:12px;color:var(--ink)}
+.notes h4{margin:0 0 8px;font-size:14px;color:var(--mute);display:flex;justify-content:space-between}
 .nlist{max-height:220px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding-right:2px}
-.nlist:empty::before{content:'No notes yet.';color:#7a8594;font-size:13px}
-.note .meta{color:#6b7684;font-size:12px;margin-bottom:3px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
-.note .txt{color:#14181d;font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
-.note .meta button{border:0;background:#eef1f5;color:#2a313b;border-radius:999px;padding:6px 12px;font:600 12px system-ui;cursor:pointer;min-height:30px}
-.note .meta button.red{background:#fde4e2;color:#b3261e}
-.note textarea,.nadd textarea{width:100%;box-sizing:border-box;background:#fff;color:#14181d;border:1px solid #c9d1db;border-radius:10px;padding:9px;font:15px/1.35 system-ui;resize:vertical;min-height:44px}
+.nlist:empty::before{content:'No notes yet.';color:var(--mute);font-size:13px}
+.note .meta{color:var(--mute);font-size:12px;margin-bottom:3px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.note .txt{color:var(--ink);font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.note .meta button{border:0;background:light-dark(#eef1f5,#2a313b);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 12px system-ui;cursor:pointer;min-height:30px}
+.note .meta button.red{background:light-dark(#fde4e2,#5a1f1f);color:light-dark(#b3261e,#ffb4ad)}
+.note textarea,.nadd textarea{width:100%;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px;font:15px/1.35 system-ui;resize:vertical;min-height:44px}
 .nadd{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.nadd textarea{flex:1;min-width:0;width:auto}.nadd .btn{white-space:nowrap;flex:none}
 body.viewonly .nadd{display:none}
-#notesDlg{border:0;border-radius:18px;padding:16px;width:min(520px,calc(100vw - 24px));box-sizing:border-box}#notesDlg::backdrop{background:rgba(0,0,0,.35)}
+#notesDlg{background:var(--panel);color:var(--ink);border:0;border-radius:18px;padding:16px;width:min(520px,calc(100vw - 24px));box-sizing:border-box}#notesDlg::backdrop{background:rgba(0,0,0,.35)}
 #notesDlg h3{margin:0 0 2px;font-size:18px}
 #ndInfo{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0 0;font-size:15px}#ndInfo dt{color:var(--mute)}#ndInfo dd{margin:0;font-weight:600}
 #sheet tr[data-t]{cursor:pointer}
@@ -343,7 +344,7 @@ body:has(#login:not([hidden])) #mic,body:has(#login:not([hidden])) #prBtn,body:h
  <div><h1>Ganttalk</h1></div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="status">Loading…</span><button class="btn ghost" id="signout" hidden>Sign out</button><select id="planSel" hidden aria-label="Which plan to show"></select><button class="btn ghost" id="crewBtn" hidden>👥 Crew</button><button class="btn ghost" id="remBtn">🔔 Daily reminder</button><button class="btn ghost" id="toToday">Today</button><button class="btn ghost" id="acctBtn" type="button" aria-label="Account and help" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></div>
 </header>
-<div id="acctMenu" role="menu" hidden><div class="who" id="acctWho"></div><button type="button" role="menuitem" id="acctCrew" hidden>👷 Manage crew</button><button type="button" role="menuitem" id="acctGuide">📖 User guide</button><button type="button" role="menuitem" id="acctPriv">🔒 Privacy policy</button><button type="button" role="menuitem" id="acctOut">Sign out</button><button type="button" role="menuitem" id="acctDel" style="color:#e5352b">Delete my account</button></div>
+<div id="acctMenu" role="menu" hidden><div class="who" id="acctWho"></div><button type="button" role="menuitem" id="acctCrew" hidden>👷 Manage crew</button><button type="button" role="menuitem" id="acctTheme"></button><button type="button" role="menuitem" id="acctGuide">📖 User guide</button><button type="button" role="menuitem" id="acctPriv">🔒 Privacy policy</button><button type="button" role="menuitem" id="acctOut">Sign out</button><button type="button" role="menuitem" id="acctDel" style="color:#e5352b">Delete my account</button></div>
 <dialog id="guideDlg" aria-label="Ganttalk user guide"><div class="gh"><h3>Ganttalk user guide</h3><button class="btn ghost" type="button" id="guideClose">Close</button></div><div class="gb">
 <div class="vid"><span style="font-size:26px">▶</span><div style="flex:1"><b>How-to video</b><div class="hint" id="guideVidNote" style="margin:2px 0 0">A 2½-minute tour of everything below.</div></div><a class="btn" id="guideVid" target="_blank" rel="noopener" hidden>Watch</a></div>
 <h4>1. Catch ideas fast (iPhone and iPad)</h4><ul>
@@ -836,7 +837,10 @@ $('#remBtn').onclick=()=>{const {on,at}=remPrefs();$('#remOn').checked=on;$('#re
 const GUIDE_VIDEO='';// YouTube link for the how-to video goes here
 {const m=$('#acctMenu'),btn=$('#acctBtn');const close=()=>{m.hidden=true;btn.setAttribute('aria-expanded','false')};
  btn.onclick=e=>{e.stopPropagation();if(!m.hidden){close();return}const r=btn.getBoundingClientRect();m.style.top=(r.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';
-  $('#acctWho').textContent=window.__acctEmail?'Signed in as '+window.__acctEmail:'Ganttalk';$('#acctOut').hidden=$('#signout').hidden;$('#acctDel').hidden=$('#signout').hidden;$('#acctCrew').hidden=$('#crewBtn').hidden||viewOnly;m.hidden=false;btn.setAttribute('aria-expanded','true');$('#acctGuide').focus()};
+  $('#acctWho').textContent=window.__acctEmail?'Signed in as '+window.__acctEmail:'Ganttalk';$('#acctOut').hidden=$('#signout').hidden;$('#acctDel').hidden=$('#signout').hidden;$('#acctCrew').hidden=$('#crewBtn').hidden||viewOnly;m.hidden=false;btn.setAttribute('aria-expanded','true');$('#acctGuide').focus();themeLabel()};
+ const isDark=()=>document.documentElement.dataset.theme?document.documentElement.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+ const themeLabel=()=>{$('#acctTheme').textContent=isDark()?'☀️ Light mode':'🌙 Dark mode'};
+ $('#acctTheme').onclick=()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('gt-theme',t)}catch(e){};themeLabel()};
  document.addEventListener('click',e=>{if(!m.hidden&&!m.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  $('#acctOut').onclick=()=>{close();$('#signout').click()};
  $('#acctPriv').onclick=()=>{close();location.href='privacy.html'};
